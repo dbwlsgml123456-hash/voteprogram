@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>전교 임원 선거 투표</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <section class="setup-panel" id="setupPanel">
+      <div class="title-area">
+        <p class="eyebrow">전교 임원 선거</p>
+        <h1>참여 인원을 먼저 확정하세요</h1>
+        <p class="notice">학년, 반, 전체 투표 대상 인원과 결석 인원을 입력하면 실제 참여 인원이 계산됩니다.</p>
+      </div>
+
+      <form id="setupForm" class="setup-form">
+        <div class="setup-grid">
+          <label>
+            <span>학년</span>
+            <input type="number" id="gradeInput" min="1" max="6" required placeholder="예: 5">
+          </label>
+          <label>
+            <span>반</span>
+            <input type="text" id="classInput" maxlength="12" required autocomplete="off" placeholder="예: 3 또는 무지개">
+          </label>
+          <label>
+            <span>투표 대상 인원</span>
+            <input type="number" id="eligibleInput" min="1" required placeholder="예: 24">
+          </label>
+          <label>
+            <span>결석 인원</span>
+            <input type="number" id="absentInput" min="0" required value="0">
+          </label>
+        </div>
+
+        <div class="participation-preview">
+          <span>참여 인원</span>
+          <strong id="participantPreview">0명</strong>
+        </div>
+
+        <button type="submit" class="primary-button">투표하러 가기</button>
+      </form>
+
+      <div id="setupMessage" class="message error-message" aria-live="polite"></div>
+    </section>
+
+    <section class="candidate-setup-panel" id="candidateSetupPanel" hidden>
+      <div class="title-area">
+        <p class="eyebrow" id="candidateClassSummary">전교 임원 선거</p>
+        <h1>후보자 이름을 입력하세요</h1>
+        <p class="notice">최대 10명까지 입력할 수 있습니다. 빈칸은 후보자 목록에서 제외됩니다.</p>
+      </div>
+
+      <div class="vote-navigation">
+        <button type="button" id="candidateBackToSetupButton" class="secondary-button">처음으로 돌아가기</button>
+      </div>
+
+      <form id="candidateSetupForm" class="candidate-setup-form">
+        <div class="settings-file-actions">
+          <button type="button" id="loadElectionSettingsButton" class="secondary-button">설정 불러오기</button>
+          <button type="button" id="saveElectionSettingsButton" class="secondary-button">선거 설정 저장</button>
+          <input type="file" id="electionSettingsFile" accept=".json,application/json" hidden>
+        </div>
+        <label class="election-title-field">
+          <span>투표 제목</span>
+          <input type="text" id="electionTitleInput" maxlength="60" required autocomplete="off" placeholder="예: 2026학년도 2학기 전교 회장 선거">
+        </label>
+        <div id="candidateInputList" class="candidate-input-list"></div>
+        <button type="submit" class="primary-button">투표하러 가기</button>
+      </form>
+
+      <div id="candidateSetupMessage" class="message error-message" aria-live="polite"></div>
+    </section>
+
+    <section class="vote-panel" id="studentPanel" hidden>
+      <div class="title-area">
+        <p class="eyebrow" id="classSummary">전교 임원 선거</p>
+        <h1 id="voteTitle">후보자를 선택하세요</h1>
+        <p class="notice">확정 참여 인원 수만큼 차례로 투표할 수 있으며, 투표 후 결과는 학생 화면에 표시되지 않습니다.</p>
+      </div>
+
+      <div class="vote-navigation">
+        <button type="button" id="backToSetupButton" class="secondary-button">처음으로 돌아가기</button>
+      </div>
+
+      <div class="participation-summary">
+        <span>확정 참여 인원</span>
+        <strong id="participantCount">0명</strong>
+      </div>
+
+      <div class="progress-summary">
+        <span id="voteProgressText">1번째 투표를 진행하세요.</span>
+        <progress id="voteProgress" value="0" max="1"></progress>
+      </div>
+
+      <form id="voteForm" class="vote-form">
+        <fieldset>
+          <legend>후보자 선택</legend>
+          <div id="candidateList" class="candidate-list"></div>
+        </fieldset>
+        <button type="submit" class="primary-button">투표하기</button>
+      </form>
+
+      <div id="studentMessage" class="message" aria-live="polite"></div>
+    </section>
+
+    <section class="teacher-panel" id="teacherPanel" hidden>
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">교사용 화면</p>
+          <h2 id="teacherResultTitle">현재 투표 결과</h2>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary">
+          <span>확정 참여 인원</span>
+          <strong id="teacherParticipantCount">0명</strong>
+        </div>
+        <div class="summary">
+          <span>총 투표 수</span>
+          <strong id="totalVotes">0</strong>
+        </div>
+        <div class="summary">
+          <span>남은 투표 수</span>
+          <strong id="remainingVotes">0</strong>
+        </div>
+      </div>
+
+      <div id="resultChart" class="result-chart" aria-label="후보별 득표 결과"></div>
+
+      <div class="teacher-actions">
+        <button type="button" id="saveExcelButton" class="secondary-button">엑셀 파일 저장</button>
+        <button type="button" id="saveResultsButton" class="secondary-button">결과 이미지 저장</button>
+        <button type="button" id="resetVotesButton" class="danger-button">투표 초기화</button>
+      </div>
+    </section>
+
+    <button type="button" id="teacherButton" class="teacher-button" hidden>교사용 결과 보기</button>
+  </main>
+
+  <dialog id="signatureDialog" class="signature-dialog">
+    <div class="signature-header">
+      <div>
+        <p class="eyebrow">결과 확인 서명</p>
+        <h2>서명해 주세요</h2>
+      </div>
+      <button type="button" id="cancelSignatureButton" class="dialog-close-button" aria-label="서명 취소">×</button>
+    </div>
+    <div class="signature-pad-wrap">
+      <canvas id="signatureCanvas" class="signature-canvas" width="700" height="260" aria-label="마우스나 터치로 서명하는 공간"></canvas>
+    </div>
+    <div id="signatureMessage" class="message error-message" aria-live="polite"></div>
+    <div class="signature-actions">
+      <button type="button" id="clearSignatureButton" class="secondary-button">지우기</button>
+      <button type="button" id="completeSignatureButton" class="primary-button signature-complete-button">서명 완료</button>
+    </div>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
