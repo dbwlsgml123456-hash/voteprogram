@@ -78,7 +78,6 @@
       <div class="title-area">
         <p class="eyebrow" id="classSummary">전교 임원 선거</p>
         <h1 id="voteTitle">후보자를 선택하세요</h1>
-        <p class="notice">확정 참여 인원 수만큼 차례로 투표할 수 있으며, 투표 후 결과는 학생 화면에 표시되지 않습니다.</p>
       </div>
 
       <div class="vote-navigation">
@@ -116,15 +115,15 @@
 
       <div class="summary-grid">
         <div class="summary">
-          <span>확정 참여 인원</span>
+          <span>재적</span>
           <strong id="teacherParticipantCount">0명</strong>
         </div>
         <div class="summary">
-          <span>총 투표 수</span>
+          <span>결석 인원</span>
           <strong id="totalVotes">0</strong>
         </div>
         <div class="summary">
-          <span>남은 투표 수</span>
+          <span>당일 출석 투표 인원</span>
           <strong id="remainingVotes">0</strong>
         </div>
       </div>
@@ -138,7 +137,27 @@
       </div>
     </section>
 
-    <button type="button" id="teacherButton" class="teacher-button" hidden>교사용 결과 보기</button>
+    <section class="broadcast-panel" id="broadcastPanel" hidden>
+      <div class="broadcast-header">
+        <div>
+          <p class="eyebrow" id="broadcastClassSummary">개표 방송</p>
+          <h2 id="broadcastTitle">개표 결과</h2>
+        </div>
+        <div class="broadcast-live">LIVE</div>
+      </div>
+
+      <div class="broadcast-stage">
+        <p id="broadcastStageText">개표를 준비하고 있습니다.</p>
+        <div id="broadcastSpotlight" class="broadcast-spotlight">잠시 후 공개됩니다</div>
+      </div>
+
+      <div id="broadcastList" class="broadcast-list" aria-label="개표 방송 결과"></div>
+    </section>
+
+    <div id="teacherControls" class="teacher-controls" hidden>
+      <button type="button" id="teacherButton" class="teacher-button">투표결과 간단히 보기</button>
+      <button type="button" id="broadcastButton" class="teacher-button broadcast-button">개표방송보기</button>
+    </div>
   </main>
 
   <dialog id="signatureDialog" class="signature-dialog">
@@ -156,6 +175,18 @@
     <div class="signature-actions">
       <button type="button" id="clearSignatureButton" class="secondary-button">지우기</button>
       <button type="button" id="completeSignatureButton" class="primary-button signature-complete-button">서명 완료</button>
+    </div>
+  </dialog>
+
+  <dialog id="abstainDialog" class="confirm-dialog">
+    <div class="confirm-dialog-body">
+      <p class="eyebrow">기권표 확인</p>
+      <h2>기권표를 행사할까요?</h2>
+      <p>아무 후보도 선택하지 않아 기권표가 됩니다. 기권표를 행사하시겠습니까?</p>
+    </div>
+    <div class="confirm-dialog-actions">
+      <button type="button" id="cancelAbstainButton" class="secondary-button">취소</button>
+      <button type="button" id="confirmAbstainButton" class="primary-button confirm-primary-button">확인</button>
     </div>
   </dialog>
 

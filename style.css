@@ -15,6 +15,10 @@ input {
   font: inherit;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .app {
   width: min(920px, calc(100% - 32px));
   margin: 0 auto;
@@ -24,7 +28,8 @@ input {
 .setup-panel,
 .candidate-setup-panel,
 .vote-panel,
-.teacher-panel {
+.teacher-panel,
+.broadcast-panel {
   background: #ffffff;
   border: 1px solid #d7ded9;
   border-radius: 8px;
@@ -330,15 +335,26 @@ legend {
   color: #25624d;
 }
 
+.teacher-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
 .teacher-button {
-  display: block;
-  margin: 18px auto 0;
+  min-height: 46px;
   padding: 12px 16px;
   border: 0;
   border-radius: 8px;
   color: #38443f;
   background: rgba(255, 255, 255, 0.78);
   cursor: pointer;
+}
+
+.broadcast-button {
+  color: #ffffff;
+  background: #7a4f16;
 }
 
 .panel-header {
@@ -414,6 +430,220 @@ legend {
   margin-top: 28px;
 }
 
+.broadcast-panel {
+  overflow: hidden;
+  color: #f8f5eb;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(236, 196, 87, 0.24), transparent 34%),
+    linear-gradient(135deg, #1d2723 0%, #2f4339 54%, #6f4a16 100%);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 22px 60px rgba(35, 49, 43, 0.28);
+}
+
+.broadcast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.broadcast-header .eyebrow,
+.broadcast-header h2 {
+  color: #fff7d8;
+}
+
+.broadcast-live {
+  display: grid;
+  min-width: 72px;
+  min-height: 42px;
+  place-items: center;
+  border-radius: 8px;
+  color: #ffffff;
+  background: #b23a2f;
+  font-weight: 800;
+  letter-spacing: 0;
+  animation: livePulse 1.2s ease-in-out infinite;
+}
+
+.broadcast-stage {
+  margin-top: 26px;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.broadcast-stage p {
+  margin: 0 0 14px;
+  min-height: 24px;
+  color: #e5efe9;
+  font-weight: 700;
+}
+
+.broadcast-spotlight {
+  display: grid;
+  height: 112px;
+  padding: 18px;
+  border-radius: 8px;
+  place-items: center;
+  color: #2c2717;
+  background: #fff3ba;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transition: transform 0.35s ease, background-color 0.35s ease;
+}
+
+.broadcast-spotlight.flashing {
+  animation: broadcastFlash 0.55s ease-in-out infinite alternate;
+}
+
+.broadcast-spotlight.countdown {
+  font-size: 56px;
+  animation: countdownPop 1s ease-in-out infinite;
+}
+
+.broadcast-spotlight.question {
+  background: #fff8d8;
+  animation: questionBounce 0.8s ease-in-out infinite alternate;
+}
+
+.broadcast-spotlight.winner {
+  background: #ffdf62;
+  transform: scale(1.02);
+  animation: winnerGlow 1s ease-in-out infinite alternate;
+}
+
+.broadcast-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.broadcast-row {
+  display: grid;
+  grid-template-columns: 90px minmax(120px, 210px) 1fr 70px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 0.72;
+  transition: opacity 0.35s ease, background-color 0.35s ease;
+}
+
+.broadcast-row.revealed {
+  opacity: 1;
+}
+
+.broadcast-row.dimmed {
+  opacity: 0.42;
+}
+
+.broadcast-row.winner {
+  border-color: #ffdf62;
+  background: rgba(255, 223, 98, 0.2);
+  box-shadow: 0 0 0 2px rgba(255, 223, 98, 0.25);
+}
+
+.broadcast-rank,
+.broadcast-name,
+.broadcast-count {
+  font-weight: 800;
+}
+
+.broadcast-rank {
+  color: #ffe8a3;
+}
+
+.broadcast-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+}
+
+.broadcast-meter {
+  height: 28px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.broadcast-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f2d46b, #ffffff);
+  transition: width 0.45s cubic-bezier(0.17, 0.84, 0.44, 1);
+}
+
+.broadcast-count {
+  text-align: right;
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes broadcastFlash {
+  from {
+    color: #2c2717;
+    background: #fff3ba;
+    transform: scale(1);
+  }
+
+  to {
+    color: #2c2717;
+    background: #ffe08a;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes countdownPop {
+  0% {
+    transform: scale(0.92);
+  }
+
+  45% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes questionBounce {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes winnerGlow {
+  from {
+    box-shadow: 0 0 0 rgba(255, 223, 98, 0);
+  }
+
+  to {
+    box-shadow: 0 0 30px rgba(255, 223, 98, 0.6);
+  }
+}
+
 .signature-dialog {
   width: min(760px, calc(100% - 24px));
   border: 1px solid #d7ded9;
@@ -424,8 +654,44 @@ legend {
   box-shadow: 0 20px 60px rgba(35, 49, 43, 0.24);
 }
 
-.signature-dialog::backdrop {
+.signature-dialog::backdrop,
+.confirm-dialog::backdrop {
   background: rgba(31, 48, 43, 0.56);
+}
+
+.confirm-dialog {
+  width: min(460px, calc(100% - 24px));
+  border: 1px solid #d7ded9;
+  border-radius: 8px;
+  padding: 26px;
+  color: #202124;
+  background: #ffffff;
+  box-shadow: 0 20px 60px rgba(35, 49, 43, 0.24);
+}
+
+.confirm-dialog-body h2 {
+  font-size: 24px;
+}
+
+.confirm-dialog-body p:last-child {
+  margin: 16px 0 0;
+  line-height: 1.6;
+  color: #53615b;
+  font-weight: 700;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.confirm-primary-button {
+  width: auto;
+  min-width: 110px;
+  margin-top: 0;
+  padding: 0 22px;
 }
 
 .signature-header,
@@ -486,7 +752,8 @@ legend {
   .vote-panel,
   .setup-panel,
   .candidate-setup-panel,
-  .teacher-panel {
+  .teacher-panel,
+  .broadcast-panel {
     padding: 22px;
   }
 
@@ -529,6 +796,28 @@ legend {
   .panel-header {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .teacher-controls {
+    flex-direction: column;
+  }
+
+  .broadcast-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .broadcast-spotlight {
+    font-size: 22px;
+  }
+
+  .broadcast-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .broadcast-count {
+    text-align: left;
   }
 
   .signature-dialog {

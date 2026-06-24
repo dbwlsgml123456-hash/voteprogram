@@ -3,11 +3,13 @@ const PARTICIPATION_KEY = "schoolElectionParticipation";
 const CANDIDATES_KEY = "schoolElectionCandidates";
 const TEACHER_UNLOCK_KEY = "schoolElectionTeacherUnlocked";
 const TEACHER_PASSWORD = "1234";
+const ABSTAIN_KEY = "abstain";
 
 const setupPanel = document.getElementById("setupPanel");
 const candidateSetupPanel = document.getElementById("candidateSetupPanel");
 const studentPanel = document.getElementById("studentPanel");
 const teacherPanel = document.getElementById("teacherPanel");
+const broadcastPanel = document.getElementById("broadcastPanel");
 const setupForm = document.getElementById("setupForm");
 const candidateSetupForm = document.getElementById("candidateSetupForm");
 const electionTitleInput = document.getElementById("electionTitleInput");
@@ -34,7 +36,9 @@ const remainingVotes = document.getElementById("remainingVotes");
 const candidateList = document.getElementById("candidateList");
 const voteForm = document.getElementById("voteForm");
 const studentMessage = document.getElementById("studentMessage");
+const teacherControls = document.getElementById("teacherControls");
 const teacherButton = document.getElementById("teacherButton");
+const broadcastButton = document.getElementById("broadcastButton");
 const backToSetupButton = document.getElementById("backToSetupButton");
 const candidateBackToSetupButton = document.getElementById("candidateBackToSetupButton");
 const saveExcelButton = document.getElementById("saveExcelButton");
@@ -46,18 +50,30 @@ const signatureMessage = document.getElementById("signatureMessage");
 const clearSignatureButton = document.getElementById("clearSignatureButton");
 const cancelSignatureButton = document.getElementById("cancelSignatureButton");
 const completeSignatureButton = document.getElementById("completeSignatureButton");
+const abstainDialog = document.getElementById("abstainDialog");
+const cancelAbstainButton = document.getElementById("cancelAbstainButton");
+const confirmAbstainButton = document.getElementById("confirmAbstainButton");
 const resultChart = document.getElementById("resultChart");
 const totalVotes = document.getElementById("totalVotes");
+const broadcastClassSummary = document.getElementById("broadcastClassSummary");
+const broadcastTitle = document.getElementById("broadcastTitle");
+const broadcastStageText = document.getElementById("broadcastStageText");
+const broadcastSpotlight = document.getElementById("broadcastSpotlight");
+const broadcastList = document.getElementById("broadcastList");
 
 const signatureContext = signatureCanvas.getContext("2d");
 let isSigning = false;
 let hasSignature = false;
+let broadcastTimers = [];
 
 function getInitialVotes() {
-  return getCandidates().reduce((votes, candidate, index) => {
-    votes[`candidate-${index + 1}`] = 0;
-    return votes;
+  const votes = getCandidates().reduce((candidateVotes, candidate, index) => {
+    candidateVotes[`candidate-${index + 1}`] = 0;
+    return candidateVotes;
   }, {});
+
+  votes[ABSTAIN_KEY] = 0;
+  return votes;
 }
 
 function readJson(key, fallback) {
@@ -98,6 +114,46 @@ function saveParticipation(participation) {
 
 function getVoteTotal() {
   return Object.values(getVotes()).reduce((sum, count) => sum + count, 0);
+}
+
+function isVotingComplete() {
+  const participation = getParticipation();
+
+  return Boolean(participation) && getVoteTotal() >= participation.participants;
+}
+
+function getVotingIncompleteMessage() {
+  const participation = getParticipation();
+  const voteTotal = getVoteTotal();
+  const participantTotal = participation?.participants || 0;
+  const remaining = Math.max(participantTotal - voteTotal, 0);
+
+  return `투표가 아직 완료되지 않았습니다. ${remaining}명이 더 투표해야 결과를 볼 수 있습니다.`;
+}
+
+function ensureVotingComplete() {
+  if (isVotingComplete()) {
+    return true;
+  }
+
+  alert(getVotingIncompleteMessage());
+  return false;
+}
+
+function ensureTeacherUnlocked() {
+  if (sessionStorage.getItem(TEACHER_UNLOCK_KEY) === "true") {
+    return true;
+  }
+
+  const password = prompt("교사용 비밀번호를 입력하세요.");
+
+  if (password !== TEACHER_PASSWORD) {
+    alert("비밀번호가 올바르지 않습니다.");
+    return false;
+  }
+
+  sessionStorage.setItem(TEACHER_UNLOCK_KEY, "true");
+  return true;
 }
 
 function getParticipantTotal() {
@@ -237,7 +293,7 @@ function renderCandidates() {
 
   candidateList.innerHTML = candidates.map((candidate, index) => `
     <label class="candidate-option">
-      <input type="radio" name="candidate" value="candidate-${index + 1}" ${index === 0 ? "required" : ""}>
+      <input type="radio" name="candidate" value="candidate-${index + 1}">
       <span class="candidate-name">기호 ${index + 1}번 ${escapeHtml(candidate)}</span>
     </label>
   `).join("");
@@ -283,11 +339,15 @@ function updateStudentState() {
 }
 
 function showSetupPanel() {
+  clearBroadcastTimers();
   setupPanel.hidden = false;
   candidateSetupPanel.hidden = true;
   studentPanel.hidden = true;
   teacherPanel.hidden = true;
+  broadcastPanel.hidden = true;
+  teacherControls.hidden = true;
   teacherButton.hidden = true;
+  broadcastButton.hidden = true;
 }
 
 function resetToSetup() {
@@ -310,12 +370,16 @@ function resetToSetup() {
 }
 
 function showCandidateSetupPanel() {
+  clearBroadcastTimers();
   renderParticipation();
   setupPanel.hidden = true;
   candidateSetupPanel.hidden = false;
   studentPanel.hidden = true;
   teacherPanel.hidden = true;
+  broadcastPanel.hidden = true;
+  teacherControls.hidden = true;
   teacherButton.hidden = true;
+  broadcastButton.hidden = true;
 }
 
 function showStudentPanel() {
@@ -324,14 +388,18 @@ function showStudentPanel() {
     return;
   }
 
+  clearBroadcastTimers();
   renderParticipation();
   renderCandidates();
   teacherPanel.hidden = true;
+  broadcastPanel.hidden = true;
   setupPanel.hidden = true;
   candidateSetupPanel.hidden = true;
   studentPanel.hidden = false;
+  teacherControls.hidden = false;
   teacherButton.hidden = false;
-  teacherButton.textContent = "교사용 결과 보기";
+  broadcastButton.hidden = false;
+  teacherButton.textContent = "투표결과 간단히 보기";
   updateStudentState();
 }
 
@@ -396,15 +464,45 @@ function submitCandidateSetup(event) {
   showStudentPanel();
 }
 
-function submitVote(event) {
+function confirmAbstainVote() {
+  return new Promise((resolve) => {
+    const closeDialog = (confirmed) => {
+      if (abstainDialog.open) {
+        abstainDialog.close();
+      }
+      cancelAbstainButton.removeEventListener("click", handleCancel);
+      confirmAbstainButton.removeEventListener("click", handleConfirm);
+      abstainDialog.removeEventListener("cancel", handleCancel);
+      resolve(confirmed);
+    };
+    const handleCancel = (event) => {
+      event?.preventDefault();
+      closeDialog(false);
+    };
+    const handleConfirm = () => closeDialog(true);
+
+    cancelAbstainButton.addEventListener("click", handleCancel);
+    confirmAbstainButton.addEventListener("click", handleConfirm);
+    abstainDialog.addEventListener("cancel", handleCancel);
+    abstainDialog.showModal();
+  });
+}
+
+async function submitVote(event) {
   event.preventDefault();
 
   const formData = new FormData(voteForm);
-  const selectedCandidate = formData.get("candidate");
+  let selectedCandidate = formData.get("candidate");
 
   if (!selectedCandidate) {
-    studentMessage.textContent = "후보자를 선택해 주세요.";
-    return;
+    const shouldAbstain = await confirmAbstainVote();
+
+    if (!shouldAbstain) {
+      studentMessage.textContent = "후보자를 선택하거나 기권을 확인해 주세요.";
+      return;
+    }
+
+    selectedCandidate = ABSTAIN_KEY;
   }
 
   const votes = getVotes();
@@ -417,7 +515,7 @@ function submitVote(event) {
     return;
   }
 
-  votes[selectedCandidate] += 1;
+  votes[selectedCandidate] = (votes[selectedCandidate] || 0) + 1;
   saveVotes(votes);
 
   voteForm.reset();
@@ -433,17 +531,28 @@ function renderResults() {
   const voteTotal = voteValues.reduce((sum, count) => sum + count, 0);
   const participantTotal = participation?.participants || 0;
 
-  totalVotes.textContent = voteTotal;
-  teacherParticipantCount.textContent = `${participantTotal}명`;
-  remainingVotes.textContent = Math.max(participantTotal - voteTotal, 0);
+  teacherParticipantCount.textContent = `${participation?.eligible || 0}명`;
+  totalVotes.textContent = `${participation?.absent || 0}명`;
+  remainingVotes.textContent = `${participantTotal}명`;
 
-  resultChart.innerHTML = candidates.map((candidate, index) => {
-    const count = votes[`candidate-${index + 1}`] || 0;
+  const resultRows = [
+    ...candidates.map((candidate, index) => ({
+      label: `기호 ${index + 1}번 ${candidate}`,
+      count: votes[`candidate-${index + 1}`] || 0
+    })),
+    {
+      label: "기권",
+      count: votes[ABSTAIN_KEY] || 0
+    }
+  ];
+
+  resultChart.innerHTML = resultRows.map((result) => {
+    const count = result.count;
     const percent = voteTotal === 0 ? 0 : Math.round((count / voteTotal) * 100);
 
     return `
       <div class="result-row">
-        <strong>기호 ${index + 1}번 ${escapeHtml(candidate)}</strong>
+        <strong>${escapeHtml(result.label)}</strong>
         <div class="bar-track" aria-hidden="true">
           <div class="bar-fill" style="width: ${percent}%"></div>
         </div>
@@ -451,6 +560,210 @@ function renderResults() {
       </div>
     `;
   }).join("");
+}
+
+function clearBroadcastTimers() {
+  broadcastTimers.forEach((timer) => clearTimeout(timer));
+  broadcastTimers = [];
+}
+
+function scheduleBroadcast(callback, delay) {
+  const timer = setTimeout(callback, delay);
+  broadcastTimers.push(timer);
+}
+
+function renderBroadcastRows(results, maxVotes) {
+  broadcastList.innerHTML = results.map((result) => `
+    <div class="broadcast-row" data-candidate-key="${result.key}">
+      <div class="broadcast-rank">기호 ${result.number}번</div>
+      <div class="broadcast-name">${escapeHtml(result.name)}</div>
+      <div class="broadcast-meter" aria-hidden="true">
+        <div class="broadcast-fill" style="--target-width: ${(result.count / Math.max(maxVotes, 1)) * 100}%"></div>
+      </div>
+      <strong class="broadcast-count">0표</strong>
+    </div>
+  `).join("");
+}
+
+function getLeaderSignature(counts) {
+  const highestCount = Math.max(...Object.values(counts));
+
+  if (highestCount <= 0) {
+    return "";
+  }
+
+  return Object.keys(counts)
+    .filter((key) => counts[key] === highestCount)
+    .sort()
+    .join("|");
+}
+
+function shouldPauseForBroadcastChange(previousSignature, nextSignature, counts, results) {
+  if (!previousSignature || previousSignature === nextSignature) {
+    return false;
+  }
+
+  const wasTiedForLead = previousSignature.includes("|");
+  const hasRemainingVotes = results.some((result) => counts[result.key] < result.count);
+
+  if (!wasTiedForLead || !hasRemainingVotes) {
+    return false;
+  }
+
+  return true;
+}
+
+function getNextBroadcastCounts(counts, results) {
+  return results.reduce((nextCounts, result) => {
+    nextCounts[result.key] = counts[result.key] < result.count
+      ? counts[result.key] + 1
+      : counts[result.key];
+    return nextCounts;
+  }, {});
+}
+
+function showBroadcastQuestion() {
+  broadcastStageText.textContent = "표가 갈리고 있습니다.";
+  broadcastSpotlight.classList.add("question");
+  broadcastSpotlight.textContent = "누가 뽑힐까요?";
+}
+
+function revealBroadcastVotes(results, maxVotes, onComplete) {
+  const displayedCounts = results.reduce((counts, result) => {
+    counts[result.key] = 0;
+    return counts;
+  }, {});
+  let pausedTransitionSignature = "";
+
+  function revealSimultaneousVotes() {
+    const hasRemainingVotes = results.some((result) => displayedCounts[result.key] < result.count);
+
+    if (!hasRemainingVotes) {
+      onComplete();
+      return;
+    }
+
+    const nextCounts = getNextBroadcastCounts(displayedCounts, results);
+    const currentLeaderSignature = getLeaderSignature(displayedCounts);
+    const nextLeaderSignature = getLeaderSignature(nextCounts);
+    const shouldPause = shouldPauseForBroadcastChange(
+      currentLeaderSignature,
+      nextLeaderSignature,
+      nextCounts,
+      results
+    );
+    const transitionSignature = `${currentLeaderSignature}->${nextLeaderSignature}`;
+
+    if (shouldPause && pausedTransitionSignature !== transitionSignature) {
+      pausedTransitionSignature = transitionSignature;
+      showBroadcastQuestion();
+      scheduleBroadcast(revealSimultaneousVotes, 3000);
+      return;
+    }
+
+    results.forEach((result) => {
+      if (displayedCounts[result.key] >= result.count) {
+        return;
+      }
+
+      const row = broadcastList.querySelector(`[data-candidate-key="${result.key}"]`);
+      const fill = row?.querySelector(".broadcast-fill");
+      const count = row?.querySelector(".broadcast-count");
+
+      displayedCounts[result.key] += 1;
+      row?.classList.add("revealed");
+
+      if (fill) {
+        fill.style.width = `${(displayedCounts[result.key] / Math.max(maxVotes, 1)) * 100}%`;
+      }
+
+      if (count) {
+        count.textContent = `${displayedCounts[result.key]}표`;
+      }
+    });
+
+    broadcastStageText.textContent = "모든 후보의 표를 동시에 집계하고 있습니다.";
+    broadcastSpotlight.classList.remove("question");
+    broadcastSpotlight.textContent = "표가 동시에 올라갑니다";
+
+    scheduleBroadcast(revealSimultaneousVotes, 500);
+  }
+
+  revealSimultaneousVotes();
+}
+
+function runBroadcastAnimation() {
+  clearBroadcastTimers();
+
+  const participation = getParticipation();
+  const candidates = getCandidates();
+  const votes = getVotes();
+  const results = candidates.map((name, index) => ({
+    key: `candidate-${index + 1}`,
+    number: index + 1,
+    name,
+    count: votes[`candidate-${index + 1}`] || 0
+  }));
+  const sortedResults = [...results].sort((a, b) => b.count - a.count || a.number - b.number);
+  const winner = sortedResults[0];
+  const maxVotes = Math.max(...results.map((result) => result.count), 1);
+  const className = formatClassName(participation?.classNumber || "-");
+
+  broadcastClassSummary.textContent = `${participation?.grade || "-"}학년 ${className}`;
+  broadcastTitle.textContent = participation?.electionTitle || "개표 결과";
+  broadcastStageText.textContent = "개표함을 여는 중입니다.";
+  broadcastSpotlight.textContent = "잠시후 공개됩니다";
+  broadcastSpotlight.classList.remove("winner", "countdown", "flashing", "question");
+  broadcastSpotlight.classList.add("flashing");
+  renderBroadcastRows(results, maxVotes);
+
+  scheduleBroadcast(() => {
+    broadcastStageText.textContent = "결과 공개까지";
+    broadcastSpotlight.classList.remove("flashing");
+    broadcastSpotlight.classList.add("countdown");
+    broadcastSpotlight.textContent = "3";
+  }, 3000);
+
+  scheduleBroadcast(() => {
+    broadcastSpotlight.textContent = "2";
+  }, 4000);
+
+  scheduleBroadcast(() => {
+    broadcastSpotlight.textContent = "1";
+  }, 5000);
+
+  scheduleBroadcast(() => {
+    broadcastStageText.textContent = "후보별 득표수를 집계하고 있습니다.";
+    broadcastSpotlight.classList.remove("countdown", "question");
+    broadcastSpotlight.textContent = "득표 현황 공개";
+    revealBroadcastVotes(results, maxVotes, () => {
+      scheduleBroadcast(() => {
+        broadcastStageText.textContent = "최다 득표 후보를 확인하고 있습니다.";
+        broadcastSpotlight.textContent = "최종 결과 확인 중";
+        broadcastList.querySelectorAll(".broadcast-row").forEach((row) => {
+          row.classList.add("dimmed");
+        });
+      }, 800);
+
+      scheduleBroadcast(() => {
+        const winningRows = results.filter((result) => result.count === winner.count);
+        const winnerText = winningRows.length > 1
+          ? `공동 최다 득표: ${winningRows.map((result) => `기호 ${result.number}번 ${result.name}`).join(", ")}`
+          : `당선자: 기호 ${winner.number}번 ${winner.name}`;
+
+        broadcastStageText.textContent = "개표가 완료되었습니다.";
+        broadcastSpotlight.textContent = winnerText;
+        broadcastSpotlight.classList.remove("countdown", "flashing", "question");
+        broadcastSpotlight.classList.add("winner");
+        winningRows.forEach((result) => {
+          const row = broadcastList.querySelector(`[data-candidate-key="${result.key}"]`);
+          row?.classList.remove("dimmed");
+          row?.classList.add("winner");
+        });
+        scheduleBroadcast(showTeacherPanel, 5000);
+      }, 2500);
+    });
+  }, 6000);
 }
 
 function clearSignature() {
@@ -529,8 +842,18 @@ function createResultsCanvas(signatureImage = null) {
   const voteTotal = Object.values(votes).reduce((sum, count) => sum + count, 0);
   const participantTotal = participation?.participants || 0;
   const title = participation?.electionTitle || "투표 결과";
+  const resultRows = [
+    ...candidates.map((candidate, index) => ({
+      label: `기호 ${index + 1}번 ${candidate}`,
+      count: votes[`candidate-${index + 1}`] || 0
+    })),
+    {
+      label: "기권",
+      count: votes[ABSTAIN_KEY] || 0
+    }
+  ];
   const width = 1200;
-  const height = 430 + (candidates.length * 100);
+  const height = 430 + (resultRows.length * 100);
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
 
@@ -581,14 +904,14 @@ function createResultsCanvas(signatureImage = null) {
   context.font = '700 28px Arial, "Noto Sans KR", sans-serif';
   context.fillText("후보별 득표 결과", 70, 330);
 
-  candidates.forEach((candidate, index) => {
-    const count = votes[`candidate-${index + 1}`] || 0;
+  resultRows.forEach((result, index) => {
+    const count = result.count;
     const percent = voteTotal === 0 ? 0 : Math.round((count / voteTotal) * 100);
     const y = 385 + (index * 100);
 
     context.fillStyle = "#1f302b";
     context.font = '700 22px Arial, "Noto Sans KR", sans-serif';
-    context.fillText(`기호 ${index + 1}번 ${candidate}`, 70, y, 280);
+    context.fillText(result.label, 70, y, 280);
     context.fillStyle = "#e7ece9";
     context.fillRect(370, y - 28, 650, 34);
     context.fillStyle = "#4b8f74";
@@ -741,7 +1064,10 @@ function downloadResultsAsXlsx() {
     rows.push(`<row r="${rowNumber}">${createExcelTextCell(`A${rowNumber}`, `기호 ${index + 1}번`)}${createExcelTextCell(`B${rowNumber}`, candidate)}${createExcelNumberCell(`C${rowNumber}`, count)}</row>`);
   });
 
-  const lastRow = Math.max(candidates.length + 7, 7);
+  const abstainRowNumber = candidates.length + 8;
+  rows.push(`<row r="${abstainRowNumber}">${createExcelTextCell(`A${abstainRowNumber}`, "기권")}${createExcelTextCell(`B${abstainRowNumber}`, "기권")}${createExcelNumberCell(`C${abstainRowNumber}`, votes[ABSTAIN_KEY] || 0)}</row>`);
+
+  const lastRow = Math.max(candidates.length + 8, 8);
   const worksheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
       <dimension ref="A1:D${lastRow}"/>
@@ -782,34 +1108,52 @@ function downloadResultsAsXlsx() {
 }
 
 function showTeacherPanel() {
-  if (sessionStorage.getItem(TEACHER_UNLOCK_KEY) !== "true") {
-    const password = prompt("교사용 비밀번호를 입력하세요.");
-
-    if (password !== TEACHER_PASSWORD) {
-      alert("비밀번호가 올바르지 않습니다.");
-      return;
-    }
-
-    sessionStorage.setItem(TEACHER_UNLOCK_KEY, "true");
+  if (!ensureVotingComplete() || !ensureTeacherUnlocked()) {
+    return;
   }
 
+  clearBroadcastTimers();
   setupPanel.hidden = true;
   candidateSetupPanel.hidden = true;
   studentPanel.hidden = true;
   teacherPanel.hidden = false;
+  broadcastPanel.hidden = true;
+  teacherControls.hidden = false;
   teacherButton.hidden = false;
+  broadcastButton.hidden = true;
   teacherButton.textContent = "투표화면 다시 보기";
   renderParticipation();
   renderResults();
 }
 
+function showBroadcastPanel() {
+  if (!ensureVotingComplete() || !ensureTeacherUnlocked()) {
+    return;
+  }
+
+  setupPanel.hidden = true;
+  candidateSetupPanel.hidden = true;
+  studentPanel.hidden = true;
+  teacherPanel.hidden = true;
+  broadcastPanel.hidden = false;
+  teacherControls.hidden = false;
+  teacherButton.hidden = false;
+  broadcastButton.hidden = true;
+  teacherButton.textContent = "투표화면 다시 보기";
+  runBroadcastAnimation();
+}
+
 function handleTeacherButton() {
-  if (!teacherPanel.hidden) {
+  if (!teacherPanel.hidden || !broadcastPanel.hidden) {
     showStudentPanel();
     return;
   }
 
   showTeacherPanel();
+}
+
+function handleBroadcastButton() {
+  showBroadcastPanel();
 }
 
 function resetVotes() {
@@ -854,6 +1198,7 @@ electionSettingsFile.addEventListener("change", loadElectionSettings);
 voteForm.addEventListener("submit", submitVote);
 candidateList.addEventListener("change", updateCandidateStamp);
 teacherButton.addEventListener("click", handleTeacherButton);
+broadcastButton.addEventListener("click", handleBroadcastButton);
 backToSetupButton.addEventListener("click", resetToSetup);
 candidateBackToSetupButton.addEventListener("click", resetToSetup);
 saveExcelButton.addEventListener("click", downloadResultsAsXlsx);
