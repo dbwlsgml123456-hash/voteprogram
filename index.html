@@ -10,7 +10,6 @@
   <main class="app">
     <section class="setup-panel" id="setupPanel">
       <div class="title-area">
-        <p class="eyebrow">전교 임원 선거</p>
         <h1>참여 인원을 먼저 확정하세요</h1>
         <p class="notice">학년, 반, 전체 투표 대상 인원과 결석 인원을 입력하면 실제 참여 인원이 계산됩니다.</p>
       </div>
@@ -48,9 +47,9 @@
 
     <section class="candidate-setup-panel" id="candidateSetupPanel" hidden>
       <div class="title-area">
-        <p class="eyebrow" id="candidateClassSummary">전교 임원 선거</p>
+        <p class="eyebrow" id="candidateClassSummary">선거</p>
         <h1>후보자 이름을 입력하세요</h1>
-        <p class="notice">최대 10명까지 입력할 수 있습니다. 빈칸은 후보자 목록에서 제외됩니다.</p>
+        <p class="notice">필요하면 후보자 칸을 추가할 수 있습니다. 빈칸은 후보자 목록에서 제외됩니다.</p>
       </div>
 
       <div class="vote-navigation">
@@ -68,6 +67,9 @@
           <input type="text" id="electionTitleInput" maxlength="60" required autocomplete="off" placeholder="예: 2026학년도 2학기 전교 회장 선거">
         </label>
         <div id="candidateInputList" class="candidate-input-list"></div>
+        <div class="candidate-add-action">
+          <button type="button" id="addCandidateInputButton" class="secondary-button">후보자 칸 추가</button>
+        </div>
         <button type="submit" class="primary-button">투표하러 가기</button>
       </form>
 
@@ -76,7 +78,7 @@
 
     <section class="vote-panel" id="studentPanel" hidden>
       <div class="title-area">
-        <p class="eyebrow" id="classSummary">전교 임원 선거</p>
+        <p class="eyebrow" id="classSummary">선거</p>
         <h1 id="voteTitle">후보자를 선택하세요</h1>
       </div>
 
@@ -111,6 +113,11 @@
           <p class="eyebrow">교사용 화면</p>
           <h2 id="teacherResultTitle">현재 투표 결과</h2>
         </div>
+        <button type="button" id="organizeStatsButton" class="secondary-button organize-stats-button">
+          <span>전체 결과 정리하기</span>
+          <span>(업무담당자용)</span>
+        </button>
+        <input type="file" id="statsExcelFiles" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
       </div>
 
       <div class="summary-grid">

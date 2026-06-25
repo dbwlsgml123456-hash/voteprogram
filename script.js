@@ -17,6 +17,7 @@ const loadElectionSettingsButton = document.getElementById("loadElectionSettings
 const saveElectionSettingsButton = document.getElementById("saveElectionSettingsButton");
 const electionSettingsFile = document.getElementById("electionSettingsFile");
 const candidateInputList = document.getElementById("candidateInputList");
+const addCandidateInputButton = document.getElementById("addCandidateInputButton");
 const candidateSetupMessage = document.getElementById("candidateSetupMessage");
 const candidateClassSummary = document.getElementById("candidateClassSummary");
 const gradeInput = document.getElementById("gradeInput");
@@ -42,6 +43,8 @@ const broadcastButton = document.getElementById("broadcastButton");
 const backToSetupButton = document.getElementById("backToSetupButton");
 const candidateBackToSetupButton = document.getElementById("candidateBackToSetupButton");
 const saveExcelButton = document.getElementById("saveExcelButton");
+const organizeStatsButton = document.getElementById("organizeStatsButton");
+const statsExcelFiles = document.getElementById("statsExcelFiles");
 const saveResultsButton = document.getElementById("saveResultsButton");
 const resetVotesButton = document.getElementById("resetVotesButton");
 const signatureDialog = document.getElementById("signatureDialog");
@@ -65,10 +68,11 @@ const signatureContext = signatureCanvas.getContext("2d");
 let isSigning = false;
 let hasSignature = false;
 let broadcastTimers = [];
+let candidateInputCount = 10;
 
 function getInitialVotes() {
-  const votes = getCandidates().reduce((candidateVotes, candidate, index) => {
-    candidateVotes[`candidate-${index + 1}`] = 0;
+  const votes = getActiveCandidates().reduce((candidateVotes, candidate) => {
+    candidateVotes[candidate.key] = 0;
     return candidateVotes;
   }, {});
 
@@ -94,6 +98,16 @@ function getVotes() {
 function getCandidates() {
   const candidates = readJson(CANDIDATES_KEY, []);
   return Array.isArray(candidates) ? candidates : [];
+}
+
+function getActiveCandidates() {
+  return getCandidates()
+    .map((name, index) => ({
+      key: `candidate-${index + 1}`,
+      number: index + 1,
+      name: String(name || "").trim()
+    }))
+    .filter((candidate) => candidate.name);
 }
 
 function saveCandidates(candidates) {
@@ -179,8 +193,8 @@ function renderParticipation() {
   }
 
   const className = formatClassName(participation.classNumber);
-  classSummary.textContent = `${participation.grade}학년 ${className} 전교 임원 선거`;
-  candidateClassSummary.textContent = `${participation.grade}학년 ${className} 전교 임원 선거`;
+  classSummary.textContent = `${participation.grade}학년 ${className} 선거`;
+  candidateClassSummary.textContent = `${participation.grade}학년 ${className} 선거`;
   voteTitle.textContent = participation.electionTitle || "후보자를 선택하세요";
   teacherResultTitle.textContent = participation.electionTitle
     ? `${participation.electionTitle} 결과`
@@ -195,19 +209,25 @@ function escapeHtml(value) {
   return element.innerHTML;
 }
 
-function renderCandidateInputs() {
-  candidateInputList.innerHTML = Array.from({ length: 10 }, (_, index) => `
+function renderCandidateInputs(values = getCandidateNamesFromForm(), inputCount = candidateInputCount) {
+  candidateInputCount = Math.max(10, inputCount, values.length);
+  candidateInputList.innerHTML = Array.from({ length: candidateInputCount }, (_, index) => `
     <label>
       <span>기호 ${index + 1}번</span>
-      <input type="text" name="candidateName" maxlength="30" autocomplete="off" placeholder="후보자 이름">
+      <input type="text" name="candidateName" maxlength="30" autocomplete="off" placeholder="후보자 이름" value="${escapeHtml(values[index] || "")}">
     </label>
   `).join("");
 }
 
+function addCandidateInput() {
+  renderCandidateInputs(getCandidateNamesFromForm(), candidateInputCount + 1);
+  const inputs = candidateSetupForm.querySelectorAll("input[name='candidateName']");
+  inputs[inputs.length - 1]?.focus();
+}
+
 function getCandidateNamesFromForm() {
   return [...candidateSetupForm.querySelectorAll("input[name='candidateName']")]
-    .map((input) => input.value.trim())
-    .filter(Boolean);
+    .map((input) => input.value.trim());
 }
 
 function showCandidateSetupMessage(message, isError = true) {
@@ -225,7 +245,7 @@ function saveElectionSettings() {
     return;
   }
 
-  if (candidates.length < 1) {
+  if (!candidates.some(Boolean)) {
     showCandidateSetupMessage("선거 설정을 저장하려면 후보자를 1명 이상 입력해 주세요.");
     return;
   }
@@ -263,10 +283,12 @@ async function loadElectionSettings(event) {
       && settings.electionTitle.trim().length <= 60;
     const candidatesAreValid = Array.isArray(settings.candidates)
       && settings.candidates.length >= 1
-      && settings.candidates.length <= 10
-      && settings.candidates.every((candidate) => (
+      && settings.candidates.some((candidate) => (
         typeof candidate === "string"
         && candidate.trim().length > 0
+      ))
+      && settings.candidates.every((candidate) => (
+        typeof candidate === "string"
         && candidate.trim().length <= 30
       ));
 
@@ -275,11 +297,7 @@ async function loadElectionSettings(event) {
     }
 
     electionTitleInput.value = settings.electionTitle.trim();
-    renderCandidateInputs();
-    const inputs = candidateSetupForm.querySelectorAll("input[name='candidateName']");
-    settings.candidates.forEach((candidate, index) => {
-      inputs[index].value = candidate.trim();
-    });
+    renderCandidateInputs(settings.candidates.map((candidate) => candidate.trim()), settings.candidates.length);
     showCandidateSetupMessage("선거 설정 파일을 불러왔습니다.", false);
   } catch {
     showCandidateSetupMessage("올바른 선거 설정 파일이 아닙니다.");
@@ -289,12 +307,12 @@ async function loadElectionSettings(event) {
 }
 
 function renderCandidates() {
-  const candidates = getCandidates();
+  const candidates = getActiveCandidates();
 
-  candidateList.innerHTML = candidates.map((candidate, index) => `
+  candidateList.innerHTML = candidates.map((candidate) => `
     <label class="candidate-option">
-      <input type="radio" name="candidate" value="candidate-${index + 1}">
-      <span class="candidate-name">기호 ${index + 1}번 ${escapeHtml(candidate)}</span>
+      <input type="radio" name="candidate" value="${candidate.key}">
+      <span class="candidate-name">기호 ${candidate.number}번 ${escapeHtml(candidate.name)}</span>
     </label>
   `).join("");
 }
@@ -304,6 +322,38 @@ function updateCandidateStamp() {
     const input = option.querySelector("input");
     option.classList.toggle("selected", input.checked);
   });
+}
+
+function rememberCandidateCheckedState(event) {
+  const input = event.target.closest("input[name='candidate']");
+
+  if (input) {
+    input.dataset.wasChecked = String(input.checked);
+  }
+}
+
+function toggleSelectedCandidate(event) {
+  const input = event.target.closest("input[name='candidate']");
+
+  if (!input || input.dataset.wasChecked !== "true") {
+    return;
+  }
+
+  input.checked = false;
+  input.dataset.wasChecked = "false";
+  updateCandidateStamp();
+}
+
+function handleCandidateKeydown(event) {
+  const input = event.target.closest("input[name='candidate']");
+
+  if (!input || event.key !== " " || !input.checked) {
+    return;
+  }
+
+  event.preventDefault();
+  input.checked = false;
+  updateCandidateStamp();
 }
 
 function updateStudentState() {
@@ -363,6 +413,7 @@ function resetToSetup() {
   setupForm.reset();
   candidateSetupForm.reset();
   absentInput.value = "0";
+  candidateInputCount = 10;
   updateParticipantPreview();
   renderCandidateInputs();
   showCandidateSetupMessage("", false);
@@ -383,7 +434,7 @@ function showCandidateSetupPanel() {
 }
 
 function showStudentPanel() {
-  if (getCandidates().length === 0) {
+  if (getActiveCandidates().length === 0) {
     showCandidateSetupPanel();
     return;
   }
@@ -433,6 +484,7 @@ function submitSetup(event) {
   localStorage.removeItem(CANDIDATES_KEY);
   saveVotes({});
   candidateSetupForm.reset();
+  candidateInputCount = 10;
   renderCandidateInputs();
   showCandidateSetupMessage("", false);
   showCandidateSetupPanel();
@@ -450,7 +502,7 @@ function submitCandidateSetup(event) {
     return;
   }
 
-  if (candidates.length < 1) {
+  if (!candidates.some(Boolean)) {
     showCandidateSetupMessage("후보자를 1명 이상 입력해 주세요.");
     return;
   }
@@ -525,7 +577,7 @@ async function submitVote(event) {
 
 function renderResults() {
   const participation = getParticipation();
-  const candidates = getCandidates();
+  const candidates = getActiveCandidates();
   const votes = getVotes();
   const voteValues = Object.values(votes);
   const voteTotal = voteValues.reduce((sum, count) => sum + count, 0);
@@ -536,9 +588,9 @@ function renderResults() {
   remainingVotes.textContent = `${participantTotal}명`;
 
   const resultRows = [
-    ...candidates.map((candidate, index) => ({
-      label: `기호 ${index + 1}번 ${candidate}`,
-      count: votes[`candidate-${index + 1}`] || 0
+    ...candidates.map((candidate) => ({
+      label: `기호 ${candidate.number}번 ${candidate.name}`,
+      count: votes[candidate.key] || 0
     })),
     {
       label: "기권",
@@ -604,9 +656,10 @@ function shouldPauseForBroadcastChange(previousSignature, nextSignature, counts,
   }
 
   const wasTiedForLead = previousSignature.includes("|");
+  const willBeTiedForLead = nextSignature.includes("|");
   const hasRemainingVotes = results.some((result) => counts[result.key] < result.count);
 
-  if (!wasTiedForLead || !hasRemainingVotes) {
+  if ((!wasTiedForLead && !willBeTiedForLead) || !hasRemainingVotes) {
     return false;
   }
 
@@ -696,13 +749,13 @@ function runBroadcastAnimation() {
   clearBroadcastTimers();
 
   const participation = getParticipation();
-  const candidates = getCandidates();
+  const candidates = getActiveCandidates();
   const votes = getVotes();
   const results = candidates.map((name, index) => ({
-    key: `candidate-${index + 1}`,
-    number: index + 1,
-    name,
-    count: votes[`candidate-${index + 1}`] || 0
+    key: name.key,
+    number: name.number,
+    name: name.name,
+    count: votes[name.key] || 0
   }));
   const sortedResults = [...results].sort((a, b) => b.count - a.count || a.number - b.number);
   const winner = sortedResults[0];
@@ -837,15 +890,15 @@ function completeSignature() {
 
 function createResultsCanvas(signatureImage = null) {
   const participation = getParticipation();
-  const candidates = getCandidates();
+  const candidates = getActiveCandidates();
   const votes = getVotes();
   const voteTotal = Object.values(votes).reduce((sum, count) => sum + count, 0);
   const participantTotal = participation?.participants || 0;
   const title = participation?.electionTitle || "투표 결과";
   const resultRows = [
-    ...candidates.map((candidate, index) => ({
-      label: `기호 ${index + 1}번 ${candidate}`,
-      count: votes[`candidate-${index + 1}`] || 0
+    ...candidates.map((candidate) => ({
+      label: `기호 ${candidate.number}번 ${candidate.name}`,
+      count: votes[candidate.key] || 0
     })),
     {
       label: "기권",
@@ -1045,7 +1098,7 @@ function createExcelNumberCell(reference, value, style = 2) {
 
 function downloadResultsAsXlsx() {
   const participation = getParticipation();
-  const candidates = getCandidates();
+  const candidates = getActiveCandidates();
   const votes = getVotes();
   const voteTotal = Object.values(votes).reduce((sum, count) => sum + count, 0);
   const participantTotal = participation?.participants || 0;
@@ -1053,15 +1106,15 @@ function downloadResultsAsXlsx() {
   const rows = [
     `<row r="1" ht="34">${createExcelTextCell("A1", title, 1)}</row>`,
     `<row r="3">${createExcelTextCell("A3", "학년")}${createExcelNumberCell("B3", participation?.grade || 0)}${createExcelTextCell("C3", "반")}${createExcelTextCell("D3", formatClassName(participation?.classNumber || "미입력"))}</row>`,
-    `<row r="4">${createExcelTextCell("A4", "확정 참여 인원")}${createExcelNumberCell("B4", participantTotal)}${createExcelTextCell("C4", "총 투표 수")}${createExcelNumberCell("D4", voteTotal)}</row>`,
-    `<row r="5">${createExcelTextCell("A5", "남은 투표 수")}${createExcelNumberCell("B5", Math.max(participantTotal - voteTotal, 0))}</row>`,
+    `<row r="4">${createExcelTextCell("A4", "재적")}${createExcelNumberCell("B4", participation?.eligible || 0)}${createExcelTextCell("C4", "결석")}${createExcelNumberCell("D4", participation?.absent || 0)}</row>`,
+    `<row r="5">${createExcelTextCell("A5", "실투표 참여인원")}${createExcelNumberCell("B5", participantTotal)}</row>`,
     `<row r="7">${createExcelTextCell("A7", "기호", 1)}${createExcelTextCell("B7", "후보자", 1)}${createExcelTextCell("C7", "득표수", 1)}</row>`
   ];
 
   candidates.forEach((candidate, index) => {
     const rowNumber = index + 8;
-    const count = votes[`candidate-${index + 1}`] || 0;
-    rows.push(`<row r="${rowNumber}">${createExcelTextCell(`A${rowNumber}`, `기호 ${index + 1}번`)}${createExcelTextCell(`B${rowNumber}`, candidate)}${createExcelNumberCell(`C${rowNumber}`, count)}</row>`);
+    const count = votes[candidate.key] || 0;
+    rows.push(`<row r="${rowNumber}">${createExcelTextCell(`A${rowNumber}`, `기호 ${candidate.number}번`)}${createExcelTextCell(`B${rowNumber}`, candidate.name)}${createExcelNumberCell(`C${rowNumber}`, count)}</row>`);
   });
 
   const abstainRowNumber = candidates.length + 8;
@@ -1105,6 +1158,560 @@ function downloadResultsAsXlsx() {
   link.download = `${safeTitle}_${participation?.grade || "미입력"}학년_${safeClassName}_결과.xlsx`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(workbookUrl), 1000);
+}
+
+function getColumnName(index) {
+  let column = "";
+  let number = index;
+
+  while (number > 0) {
+    const remainder = (number - 1) % 26;
+    column = String.fromCharCode(65 + remainder) + column;
+    number = Math.floor((number - 1) / 26);
+  }
+
+  return column;
+}
+
+function createWorksheetXml(rows) {
+  const xmlRows = rows.map((row, rowIndex) => {
+    const rowNumber = rowIndex + 1;
+    const cells = row.map((cell, columnIndex) => {
+      const reference = `${getColumnName(columnIndex + 1)}${rowNumber}`;
+      const value = cell?.value ?? "";
+      const style = cell?.style ?? (rowIndex === 0 ? 1 : 2);
+
+      return typeof value === "number"
+        ? createExcelNumberCell(reference, value, style)
+        : createExcelTextCell(reference, String(value), style);
+    }).join("");
+
+    return `<row r="${rowNumber}">${cells}</row>`;
+  }).join("");
+  const columnCount = Math.max(...rows.map((row) => row.length), 1);
+  const rowCount = Math.max(rows.length, 1);
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+      <dimension ref="A1:${getColumnName(columnCount)}${rowCount}"/>
+      <sheetData>${xmlRows}</sheetData>
+    </worksheet>`;
+}
+
+function createWorkbookXlsxBlob(sheets) {
+  const worksheetOverrides = sheets.map((sheet, index) => (
+    `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+  )).join("");
+  const workbookSheets = sheets.map((sheet, index) => (
+    `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`
+  )).join("");
+  const workbookRelationships = sheets.map((sheet, index) => (
+    `<Relationship Id="rId${index + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`
+  )).join("") + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+      <fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
+      <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF25624D"/><bgColor indexed="64"/></patternFill></fill></fills>
+      <borders count="2"><border/><border><left style="thin"><color rgb="FFD7DED9"/></left><right style="thin"><color rgb="FFD7DED9"/></right><top style="thin"><color rgb="FFD7DED9"/></top><bottom style="thin"><color rgb="FFD7DED9"/></bottom></border></borders>
+      <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+      <cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs>
+      <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+    </styleSheet>`;
+  const files = [
+    { name: "[Content_Types].xml", content: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${worksheetOverrides}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
+    { name: "_rels/.rels", content: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: "xl/workbook.xml", content: `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${workbookSheets}</sheets></workbook>` },
+    { name: "xl/_rels/workbook.xml.rels", content: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${workbookRelationships}</Relationships>` },
+    { name: "xl/styles.xml", content: styles },
+    ...sheets.map((sheet, index) => ({
+      name: `xl/worksheets/sheet${index + 1}.xml`,
+      content: createWorksheetXml(sheet.rows)
+    }))
+  ];
+
+  return new Blob([createStoredZip(files)], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  });
+}
+
+function readZipEntries(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const entries = [];
+  const eocdOffset = findEndOfCentralDirectory(view);
+
+  if (eocdOffset < 0) {
+    throw new Error("Invalid XLSX file");
+  }
+
+  const centralDirectoryOffset = view.getUint32(eocdOffset + 16, true);
+  const centralDirectorySize = view.getUint32(eocdOffset + 12, true);
+  let offset = centralDirectoryOffset;
+  const endOffset = centralDirectoryOffset + centralDirectorySize;
+
+  while (offset < endOffset && view.getUint32(offset, true) === 0x02014b50) {
+    const compressionMethod = view.getUint16(offset + 10, true);
+    const compressedSize = view.getUint32(offset + 20, true);
+    const fileNameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const localHeaderOffset = view.getUint32(offset + 42, true);
+    const nameBytes = new Uint8Array(arrayBuffer, offset + 46, fileNameLength);
+    const name = new TextDecoder("utf-8").decode(nameBytes);
+    const localNameLength = view.getUint16(localHeaderOffset + 26, true);
+    const localExtraLength = view.getUint16(localHeaderOffset + 28, true);
+    const dataOffset = localHeaderOffset + 30 + localNameLength + localExtraLength;
+
+    entries.push({
+      name,
+      compressionMethod,
+      bytes: new Uint8Array(arrayBuffer, dataOffset, compressedSize)
+    });
+    offset += 46 + fileNameLength + extraLength + commentLength;
+  }
+
+  return entries;
+}
+
+function findEndOfCentralDirectory(view) {
+  for (let offset = view.byteLength - 22; offset >= 0; offset -= 1) {
+    if (view.getUint32(offset, true) === 0x06054b50) {
+      return offset;
+    }
+  }
+
+  return -1;
+}
+
+async function inflateZipEntry(entry) {
+  if (entry.compressionMethod === 0) {
+    return new TextDecoder("utf-8").decode(entry.bytes);
+  }
+
+  if (entry.compressionMethod !== 8 || typeof DecompressionStream === "undefined") {
+    throw new Error("지원하지 않는 엑셀 압축 방식입니다.");
+  }
+
+  try {
+    const rawStream = new Blob([entry.bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new TextDecoder("utf-8").decode(await new Response(rawStream).arrayBuffer());
+  } catch {
+    const stream = new Blob([entry.bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+    return new TextDecoder("utf-8").decode(await new Response(stream).arrayBuffer());
+  }
+}
+
+function getColumnIndexFromCell(reference) {
+  const letters = String(reference || "").match(/[A-Z]+/i)?.[0] || "A";
+
+  return [...letters.toUpperCase()].reduce((index, letter) => (
+    index * 26 + letter.charCodeAt(0) - 64
+  ), 0) - 1;
+}
+
+function parseWorksheetRows(xmlText) {
+  const xml = new DOMParser().parseFromString(xmlText, "application/xml");
+  const rows = [];
+
+  [...xml.getElementsByTagName("row")].forEach((row) => {
+    const values = [];
+    const rowNumber = Number(row.getAttribute("r")) || rows.length + 1;
+
+    [...row.getElementsByTagName("c")].forEach((cell) => {
+      const columnIndex = getColumnIndexFromCell(cell.getAttribute("r"));
+      const inlineText = cell.getElementsByTagName("t")[0]?.textContent;
+      const numberText = cell.getElementsByTagName("v")[0]?.textContent;
+      values[columnIndex] = inlineText ?? numberText ?? "";
+    });
+
+    rows[rowNumber - 1] = values;
+  });
+
+  return rows;
+}
+
+function getElectionGroup(result) {
+  const title = result.title.replace(/\s/g, "");
+  const isPresidentElection = title.includes("회장") && !title.includes("부회장");
+  const isViceElection = title.includes("부회장");
+
+  if (isPresidentElection) {
+    return "president6";
+  }
+
+  if (isViceElection) {
+    return "vice5";
+  }
+
+  return "unknown";
+}
+
+function createClassKey(grade, className) {
+  const normalizedClassName = String(className || "미입력")
+    .replace(/\s/g, "")
+    .replace(`${grade}학년`, "")
+    .replace(`${grade}-`, "")
+    .replace(/반$/g, "");
+
+  return `${grade}-${normalizedClassName || "미입력"}`;
+}
+
+async function readResultWorkbook(file) {
+  const entries = readZipEntries(await file.arrayBuffer());
+  const sheetEntry = entries.find((entry) => entry.name === "xl/worksheets/sheet1.xml");
+
+  if (!sheetEntry) {
+    throw new Error("결과 시트를 찾을 수 없습니다.");
+  }
+
+  const rows = parseWorksheetRows(await inflateZipEntry(sheetEntry));
+  const title = rows[0]?.[0] || file.name.replace(/\.xlsx$/i, "");
+  const grade = Number(rows[2]?.[1]) || 0;
+  const className = rows[2]?.[3] || "미입력";
+  const enrolled = Number(rows[3]?.[1]) || 0;
+  const absent = Number(rows[3]?.[3]) || 0;
+  const participantTotal = Number(rows[4]?.[1]) || 0;
+  const classLabel = grade && className !== "미입력"
+    ? `${grade}-${String(className).replace(/반$/, "")}`
+    : className;
+  const classKey = createClassKey(grade, className);
+  const headerIndex = rows.findIndex((row) => row?.[0] === "기호" && row?.[1] === "후보자");
+
+  if (headerIndex < 0) {
+    throw new Error("후보자 표를 찾을 수 없습니다.");
+  }
+
+  const candidateRows = rows.slice(headerIndex + 1)
+    .filter((row) => row?.[0] || row?.[1])
+    .map((row) => ({
+      symbol: row[0] || "",
+      name: row[1] || "",
+      votes: Number(row[2]) || 0
+    }));
+  const result = {
+    title,
+    grade,
+    className: classLabel,
+    classKey,
+    enrolled,
+    absent,
+    participantTotal,
+    candidates: candidateRows.filter((row) => row.name && row.name !== "기권"),
+    abstainVotes: candidateRows.find((row) => row.name === "기권")?.votes || 0
+  };
+
+  return {
+    ...result,
+    group: getElectionGroup(result)
+  };
+}
+
+function createElectionSummaryRows(title, results, roleResolver) {
+  const classNames = [...new Set(results.map((result) => result.className))].sort((a, b) => a.localeCompare(b, "ko"));
+  const candidateMap = new Map();
+  const invalidRecord = {
+    name: "무효표",
+    symbol: "무효표",
+    total: 0,
+    byClass: {}
+  };
+
+  results.forEach((result) => {
+    result.candidates.forEach((candidate) => {
+      const record = candidateMap.get(candidate.name) || {
+        name: candidate.name,
+        symbol: candidate.symbol,
+        total: 0,
+        byClass: {}
+      };
+
+      record.symbol = record.symbol || candidate.symbol;
+      record.total += candidate.votes;
+      record.byClass[result.className] = (record.byClass[result.className] || 0) + candidate.votes;
+      candidateMap.set(candidate.name, record);
+    });
+
+    invalidRecord.total += result.abstainVotes;
+    invalidRecord.byClass[result.className] = (invalidRecord.byClass[result.className] || 0) + result.abstainVotes;
+  });
+
+  const candidatesByRank = [...candidateMap.values()].sort((a, b) => b.total - a.total || getSymbolNumber(a.symbol) - getSymbolNumber(b.symbol));
+  const candidates = [...candidateMap.values()].sort((a, b) => getSymbolNumber(a.symbol) - getSymbolNumber(b.symbol) || a.name.localeCompare(b.name, "ko"));
+  const rows = [
+    [{ value: title, style: 1 }],
+    [
+      { value: "순위", style: 1 },
+      { value: "당선 구분", style: 1 },
+      { value: "기호", style: 1 },
+      { value: "후보자", style: 1 },
+      ...classNames.map((className) => ({ value: className, style: 1 })),
+      { value: "합계", style: 1 }
+    ]
+  ];
+
+  candidates.forEach((candidate) => {
+    const rank = candidatesByRank.findIndex((rankedCandidate) => rankedCandidate.name === candidate.name) + 1;
+    rows.push([
+      { value: rank },
+      { value: roleResolver(rank) },
+      { value: candidate.symbol },
+      { value: candidate.name },
+      ...classNames.map((className) => ({ value: candidate.byClass[className] || 0 })),
+      { value: candidate.total }
+    ]);
+  });
+
+  if (invalidRecord.total > 0) {
+    rows.push([
+      { value: "" },
+      { value: "" },
+      { value: invalidRecord.symbol },
+      { value: invalidRecord.name },
+      ...classNames.map((className) => ({ value: invalidRecord.byClass[className] || 0 })),
+      { value: invalidRecord.total }
+    ]);
+  }
+
+  const totalVotesByClass = classNames.map((className) => (
+    candidates.reduce((sum, candidate) => sum + (candidate.byClass[className] || 0), 0)
+      + (invalidRecord.byClass[className] || 0)
+  ));
+  rows.push([
+    { value: "합계" },
+    { value: "" },
+    { value: "" },
+    { value: "" },
+    ...totalVotesByClass.map((total) => ({ value: total })),
+    { value: candidates.reduce((sum, candidate) => sum + candidate.total, 0) + invalidRecord.total }
+  ]);
+  rows.push([]);
+  rows.push(...createClassAttendanceRows(results, classNames));
+
+  return rows;
+}
+
+function createClassAttendanceRows(results, classNames) {
+  const labels = [
+    ["재적", "enrolled"],
+    ["결석", "absent"],
+    ["투표참여", "participantTotal"]
+  ];
+
+  return labels.map(([label, key]) => {
+    const valuesByClass = classNames.map((className) => {
+      const result = results.find((item) => item.className === className);
+      return Number(result?.[key]) || 0;
+    });
+
+    return [
+      { value: label },
+      { value: "" },
+      { value: "" },
+      { value: "" },
+      ...valuesByClass.map((value) => ({ value })),
+      { value: valuesByClass.reduce((sum, value) => sum + value, 0) }
+    ];
+  });
+}
+
+function createOverviewRows(groups) {
+  const gradeNumbers = [...new Set([
+    ...groups.president6,
+    ...groups.vice5
+  ].map((result) => Number(result.grade)).filter((grade) => grade >= 1 && grade <= 6))]
+    .sort((a, b) => a - b);
+  const rows = [
+    [{ value: "전교임원선거", style: 1 }],
+    [
+      { value: "선거 분류", style: 1 },
+      { value: "순서", style: 1 },
+      { value: "후보명", style: 1 },
+      ...gradeNumbers.map((grade) => ({ value: `${grade}학년`, style: 1 })),
+      { value: "총계", style: 1 },
+      { value: "당선결과", style: 1 }
+    ]
+  ];
+
+  rows.push(...createOverviewCandidateRows("회장선거", groups.president6, gradeNumbers));
+  rows.push(...createOverviewCandidateRows("부회장선거", groups.vice5, gradeNumbers));
+  rows.push([]);
+  rows.push(...createOverviewAttendanceRows([
+    ...groups.president6,
+    ...groups.vice5
+  ], gradeNumbers));
+  return rows;
+}
+
+function createOverviewAttendanceRows(results, gradeNumbers) {
+  const uniqueClassResults = [...new Map(results.map((result) => [
+    result.classKey,
+    result
+  ])).values()];
+  const labels = [
+    ["재적", "enrolled"],
+    ["결석", "absent"],
+    ["투표참여", "participantTotal"]
+  ];
+
+  return labels.map(([label, key]) => {
+    const valuesByGrade = gradeNumbers.map((grade) => (
+      uniqueClassResults
+        .filter((result) => Number(result.grade) === grade)
+        .reduce((sum, result) => sum + (Number(result[key]) || 0), 0)
+    ));
+
+    return [
+      { value: "" },
+      { value: "" },
+      { value: label },
+      ...valuesByGrade.map((value) => ({ value })),
+      { value: valuesByGrade.reduce((sum, value) => sum + value, 0) },
+      { value: "" }
+    ];
+  });
+}
+
+function getSymbolNumber(symbol) {
+  return Number(String(symbol || "").match(/\d+/)?.[0]) || 999;
+}
+
+function createOverviewCandidateRows(electionType, results, gradeNumbers) {
+  const candidateMap = new Map();
+  const abstainRecord = {
+    name: "기권",
+    symbol: "기권",
+    byGrade: {},
+    total: 0,
+    isAbstain: true
+  };
+
+  results.forEach((result) => {
+    const grade = Number(result.grade) || 0;
+
+    result.candidates.forEach((candidate) => {
+      const record = candidateMap.get(candidate.name) || {
+        name: candidate.name,
+        symbol: candidate.symbol,
+        byGrade: {},
+        total: 0
+      };
+
+      record.symbol = record.symbol || candidate.symbol;
+      if (grade >= 1 && grade <= 6) {
+        record.byGrade[grade] = (record.byGrade[grade] || 0) + candidate.votes;
+      }
+      record.total += candidate.votes;
+      candidateMap.set(candidate.name, record);
+    });
+
+    if (grade >= 1 && grade <= 6) {
+      abstainRecord.byGrade[grade] = (abstainRecord.byGrade[grade] || 0) + result.abstainVotes;
+    }
+    abstainRecord.total += result.abstainVotes;
+  });
+
+  const candidates = [...candidateMap.values()]
+    .sort((a, b) => getSymbolNumber(a.symbol) - getSymbolNumber(b.symbol) || a.name.localeCompare(b.name, "ko"))
+    .map((candidate, index, sortedCandidates) => ({
+      ...candidate,
+      electedRole: getOverviewElectedRole(electionType, candidate, sortedCandidates)
+    }));
+
+  if (abstainRecord.total > 0) {
+    candidates.push(abstainRecord);
+  }
+
+  const rows = candidates.map((candidate) => [
+      { value: electionType },
+      { value: candidate.symbol },
+      { value: candidate.name },
+      ...gradeNumbers.map((grade) => ({ value: candidate.byGrade[grade] || 0 })),
+      { value: candidate.total },
+      { value: candidate.electedRole || "" }
+    ]);
+  const subtotalByGrade = gradeNumbers.map((grade) => (
+    candidates.reduce((sum, candidate) => sum + (candidate.byGrade[grade] || 0), 0)
+  ));
+
+  rows.push([
+    { value: electionType },
+    { value: "" },
+    { value: "소계" },
+    ...subtotalByGrade.map((total) => ({ value: total })),
+    { value: candidates.reduce((sum, candidate) => sum + candidate.total, 0) },
+    { value: "" }
+  ]);
+
+  return rows;
+}
+
+function getOverviewElectedRole(electionType, candidate, sortedCandidates) {
+  const rankedCandidates = [...sortedCandidates].sort((a, b) => b.total - a.total || getSymbolNumber(a.symbol) - getSymbolNumber(b.symbol));
+  const rank = rankedCandidates.findIndex((rankedCandidate) => rankedCandidate.name === candidate.name) + 1;
+
+  if (electionType === "회장선거") {
+    if (rank === 1) {
+      return "전교회장";
+    }
+
+    if (rank === 2) {
+      return "전교 부회장";
+    }
+  }
+
+  if (electionType === "부회장선거" && rank === 1) {
+    return "전교부회장";
+  }
+
+  return "";
+}
+
+async function organizeTotalStats(event) {
+  const files = [...event.target.files];
+
+  if (files.length === 0) {
+    return;
+  }
+
+  try {
+    const results = await Promise.all(files.map(readResultWorkbook));
+    const groups = {
+      president6: results.filter((result) => result.group === "president6"),
+      vice5: results.filter((result) => result.group === "vice5")
+    };
+
+    if (groups.president6.length === 0 || groups.vice5.length === 0) {
+      alert("6학년 회장 선거와 5학년 부회장 선거 엑셀 파일을 모두 선택해 주세요.");
+      return;
+    }
+
+    const sheets = [
+      { name: "전체 통계", rows: createOverviewRows(groups) },
+      {
+        name: "6학년 회장선거",
+        rows: createElectionSummaryRows("6학년 전교회장선거", groups.president6, (rank) => (
+          rank === 1 ? "전교 회장" : rank === 2 ? "전교 부회장" : ""
+        ))
+      },
+      {
+        name: "5학년 부회장선거",
+        rows: createElectionSummaryRows("5학년 전교부회장선거", groups.vice5, (rank) => (
+          rank === 1 ? "5학년 부회장" : ""
+        ))
+      }
+    ];
+    const workbookBlob = createWorkbookXlsxBlob(sheets);
+    const workbookUrl = URL.createObjectURL(workbookBlob);
+    const link = document.createElement("a");
+
+    link.href = workbookUrl;
+    link.download = "전교임원선거_전체통계.xlsx";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(workbookUrl), 1000);
+  } catch {
+    alert("전체 통계를 정리할 수 없습니다. 이 앱에서 저장한 엑셀 파일을 선택해 주세요.");
+  } finally {
+    statsExcelFiles.value = "";
+  }
 }
 
 function showTeacherPanel() {
@@ -1169,6 +1776,7 @@ function resetVotes() {
   setupForm.reset();
   candidateSetupForm.reset();
   absentInput.value = "0";
+  candidateInputCount = 10;
   updateParticipantPreview();
   renderCandidateInputs();
   showCandidateSetupMessage("", false);
@@ -1178,7 +1786,7 @@ function resetVotes() {
 renderCandidateInputs();
 updateParticipantPreview();
 
-if (getParticipation() && getCandidates().length > 0) {
+if (getParticipation() && getActiveCandidates().length > 0) {
   showStudentPanel();
 } else if (getParticipation()) {
   showCandidateSetupPanel();
@@ -1195,13 +1803,19 @@ candidateSetupForm.addEventListener("submit", submitCandidateSetup);
 loadElectionSettingsButton.addEventListener("click", () => electionSettingsFile.click());
 saveElectionSettingsButton.addEventListener("click", saveElectionSettings);
 electionSettingsFile.addEventListener("change", loadElectionSettings);
+addCandidateInputButton.addEventListener("click", addCandidateInput);
 voteForm.addEventListener("submit", submitVote);
+candidateList.addEventListener("pointerdown", rememberCandidateCheckedState);
+candidateList.addEventListener("click", toggleSelectedCandidate);
+candidateList.addEventListener("keydown", handleCandidateKeydown);
 candidateList.addEventListener("change", updateCandidateStamp);
 teacherButton.addEventListener("click", handleTeacherButton);
 broadcastButton.addEventListener("click", handleBroadcastButton);
 backToSetupButton.addEventListener("click", resetToSetup);
 candidateBackToSetupButton.addEventListener("click", resetToSetup);
 saveExcelButton.addEventListener("click", downloadResultsAsXlsx);
+organizeStatsButton.addEventListener("click", () => statsExcelFiles.click());
+statsExcelFiles.addEventListener("change", organizeTotalStats);
 saveResultsButton.addEventListener("click", openSignatureDialog);
 signatureCanvas.addEventListener("pointerdown", startSignature);
 signatureCanvas.addEventListener("pointermove", drawSignature);

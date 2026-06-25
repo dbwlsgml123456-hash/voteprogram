@@ -81,6 +81,12 @@ h2 {
   gap: 14px;
 }
 
+.candidate-add-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
 .settings-file-actions {
   display: flex;
   justify-content: flex-end;
@@ -313,6 +319,15 @@ legend {
   background: #e6f2ed;
 }
 
+.organize-stats-button {
+  display: inline-grid;
+  min-height: 56px;
+  padding: 8px 18px;
+  place-items: center;
+  text-align: center;
+  line-height: 1.25;
+}
+
 .danger-button {
   padding: 0 18px;
   color: #ffffff;
@@ -373,8 +388,9 @@ legend {
 
 .summary {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  min-height: 88px;
   padding: 18px;
   border-radius: 8px;
   background: #f4f8f6;
@@ -383,6 +399,7 @@ legend {
 .summary span {
   color: #53615b;
   font-weight: 700;
+  line-height: 1.35;
 }
 
 .summary strong {
