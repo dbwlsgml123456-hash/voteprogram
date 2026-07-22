@@ -26,6 +26,8 @@ input {
 }
 
 .setup-panel,
+.election-type-panel,
+.class-preliminary-panel,
 .candidate-setup-panel,
 .vote-panel,
 .teacher-panel,
@@ -39,6 +41,13 @@ input {
 
 .title-area {
   text-align: center;
+}
+
+.school-logo {
+  display: block;
+  width: min(260px, 72%);
+  height: auto;
+  margin: 0 auto 24px;
 }
 
 .eyebrow {
@@ -69,10 +78,41 @@ h2 {
   color: #53615b;
 }
 
+.setup-title-area {
+  text-align: left;
+}
+
+.setup-title-area .notice {
+  margin-right: 0;
+  margin-left: 0;
+}
+
 .setup-form,
 .candidate-setup-form,
 .vote-form {
   margin-top: 32px;
+}
+
+.election-type-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.preliminary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.election-type-button {
+  display: grid;
+  min-height: 72px;
+  margin-top: 0;
+  place-items: center;
+  text-align: center;
 }
 
 .candidate-input-list {
@@ -102,6 +142,67 @@ h2 {
   font-weight: 700;
 }
 
+.class-election-meta-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.option-fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 2px solid #dce4df;
+  border-radius: 8px;
+}
+
+.option-fieldset legend {
+  padding: 0 6px;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.option-fieldset label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 8px;
+  background: #f4f8f6;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.school-year-field {
+  grid-template-columns: 1fr;
+}
+
+.school-year-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #f4f8f6;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.school-year-field input:focus {
+  outline: 3px solid rgba(47, 118, 95, 0.16);
+}
+
+.option-fieldset input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #2f765f;
+}
+
 .candidate-input-list label {
   display: grid;
   grid-template-columns: 78px 1fr;
@@ -112,7 +213,9 @@ h2 {
 }
 
 .candidate-input-list input,
-.election-title-field input {
+.election-title-field input,
+.dialog-number-field input,
+.excel-teacher-name-field input {
   width: 100%;
   min-width: 0;
   min-height: 48px;
@@ -122,7 +225,9 @@ h2 {
 }
 
 .candidate-input-list input:focus,
-.election-title-field input:focus {
+.election-title-field input:focus,
+.dialog-number-field input:focus,
+.excel-teacher-name-field input:focus {
   border-color: #2f765f;
   outline: 3px solid rgba(47, 118, 95, 0.16);
 }
@@ -191,6 +296,10 @@ h2 {
   align-items: center;
   margin-top: 12px;
   background: #eef5f9;
+}
+
+.participation-summary {
+  align-items: center;
 }
 
 .progress-summary progress {
@@ -287,7 +396,7 @@ legend {
 
 .candidate-name {
   padding-right: 68px;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
 }
 
@@ -317,6 +426,29 @@ legend {
   padding: 0 18px;
   color: #25624d;
   background: #e6f2ed;
+}
+
+.secondary-button:disabled {
+  cursor: not-allowed;
+  color: #7d9188;
+  background: #edf2f0;
+}
+
+input:disabled {
+  color: #58635e;
+  background: #f3f5f4;
+  cursor: not-allowed;
+}
+
+.election-type-button {
+  display: grid;
+  width: 100%;
+  min-height: 72px;
+  margin-top: 0;
+  padding: 0 18px;
+  place-items: center;
+  font-size: 22px;
+  text-align: center;
 }
 
 .organize-stats-button {
@@ -445,6 +577,13 @@ legend {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 28px;
+}
+
+.final-vote-button {
+  display: block;
+  width: min(320px, 100%);
+  max-width: 320px;
+  margin: 28px auto 0;
 }
 
 .broadcast-panel {
@@ -739,6 +878,14 @@ legend {
   background: #ffffff;
 }
 
+.excel-teacher-name-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+  color: #1f302b;
+  font-weight: 700;
+}
+
 .signature-canvas {
   display: block;
   width: 100%;
@@ -768,6 +915,8 @@ legend {
 
   .vote-panel,
   .setup-panel,
+  .election-type-panel,
+  .class-preliminary-panel,
   .candidate-setup-panel,
   .teacher-panel,
   .broadcast-panel {
@@ -786,7 +935,10 @@ legend {
     grid-template-columns: 1fr;
   }
 
+  .election-type-actions,
+  .preliminary-actions,
   .candidate-input-list,
+  .class-election-meta-fields,
   .setup-grid,
   .summary-grid {
     grid-template-columns: 1fr;
