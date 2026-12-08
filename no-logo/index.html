@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>임원선거 프로그램</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <section class="election-type-panel" id="electionTypePanel">
+      <div class="title-area">
+        <h1>어떤 임원 선거를 하시겠습니까?</h1>
+      </div>
+
+      <div class="election-type-actions">
+        <button type="button" id="schoolElectionButton" class="primary-button election-type-button">전교임원선거</button>
+        <button type="button" id="classElectionButton" class="secondary-button election-type-button">학급임원선거</button>
+      </div>
+    </section>
+
+    <section class="setup-panel" id="setupPanel" hidden>
+      <div class="panel-header setup-panel-header">
+        <div class="title-area setup-title-area">
+          <h1>참여 인원을 먼저 확정하세요</h1>
+          <p class="notice">학년, 반, 전체 투표 대상 인원과 결석 인원을 입력하면 실제 참여 인원이 계산됩니다.</p>
+        </div>
+        <button type="button" id="setupOrganizeStatsButton" class="secondary-button organize-stats-button">
+          <span>전체 결과 정리하기</span>
+          <span>(업무담당자용)</span>
+        </button>
+      </div>
+
+      <form id="setupForm" class="setup-form">
+        <div class="setup-grid">
+          <label>
+            <span>학년</span>
+            <input type="number" id="gradeInput" min="1" max="6" required placeholder="예: 5">
+          </label>
+          <label>
+            <span>반</span>
+            <input type="text" id="classInput" maxlength="12" required autocomplete="off" placeholder="예: 3 또는 무지개">
+          </label>
+          <label>
+            <span>투표 대상 인원</span>
+            <input type="number" id="eligibleInput" min="1" required placeholder="예: 24">
+          </label>
+          <label>
+            <span>결석 인원</span>
+            <input type="number" id="absentInput" min="0" required value="0">
+          </label>
+          <label>
+            <span>교사용 비밀번호</span>
+            <input type="password" id="teacherPasswordInput" autocomplete="new-password" maxlength="30" required>
+          </label>
+        </div>
+
+        <div class="participation-preview">
+          <span>참여 인원</span>
+          <strong id="participantPreview">0명</strong>
+        </div>
+
+        <button type="submit" class="primary-button">투표하러 가기</button>
+      </form>
+
+      <div id="setupMessage" class="message error-message" aria-live="polite"></div>
+    </section>
+
+    <section class="candidate-setup-panel" id="candidateSetupPanel" hidden>
+      <div class="title-area">
+        <p class="eyebrow" id="candidateClassSummary">선거</p>
+        <h1 id="candidateSetupTitle">후보자 이름을 입력하세요</h1>
+        <p class="notice" id="candidateSetupNotice">필요하면 후보자 칸을 추가할 수 있습니다. 빈칸은 후보자 목록에서 제외됩니다.</p>
+      </div>
+
+      <div class="vote-navigation">
+        <button type="button" id="candidateBackToSetupButton" class="secondary-button">처음으로 돌아가기</button>
+      </div>
+
+      <form id="candidateSetupForm" class="candidate-setup-form">
+        <div class="settings-file-actions">
+          <button type="button" id="loadElectionSettingsButton" class="secondary-button">설정 불러오기</button>
+          <button type="button" id="saveElectionSettingsButton" class="secondary-button">선거 설정 저장</button>
+          <input type="file" id="electionSettingsFile" accept=".json,application/json" hidden>
+        </div>
+        <label class="election-title-field">
+          <span>투표 제목</span>
+          <input type="text" id="electionTitleInput" maxlength="60" required autocomplete="off" placeholder="예: 2026학년도 2학기 전교 회장 선거">
+        </label>
+        <div id="classElectionMetaFields" class="class-election-meta-fields" hidden>
+          <fieldset class="option-fieldset school-year-field">
+            <legend>학년도</legend>
+            <input type="text" id="classSchoolYearInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="예: 2026">
+          </fieldset>
+          <fieldset class="option-fieldset">
+            <legend>학기</legend>
+            <label>
+              <input type="radio" name="classSemester" value="1학기" checked>
+              <span>1학기</span>
+            </label>
+            <label>
+              <input type="radio" name="classSemester" value="2학기">
+              <span>2학기</span>
+            </label>
+          </fieldset>
+          <fieldset class="option-fieldset">
+            <legend>성별</legend>
+            <label>
+              <input type="radio" name="classGender" value="남자" checked>
+              <span>남자</span>
+            </label>
+            <label>
+              <input type="radio" name="classGender" value="여자">
+              <span>여자</span>
+            </label>
+          </fieldset>
+        </div>
+        <div id="candidateInputList" class="candidate-input-list"></div>
+        <div class="candidate-add-action">
+          <button type="button" id="addCandidateInputButton" class="secondary-button">후보자 칸 추가</button>
+        </div>
+        <button type="submit" id="candidateSubmitButton" class="primary-button">투표하러 가기</button>
+      </form>
+
+      <div id="candidateSetupMessage" class="message error-message" aria-live="polite"></div>
+    </section>
+
+    <section class="class-preliminary-panel" id="classPreliminaryPanel" hidden>
+      <div class="title-area">
+        <p class="eyebrow">학급임원선거</p>
+        <h1>예비투표가 있습니까?</h1>
+      </div>
+
+      <div class="preliminary-actions">
+        <button type="button" id="classPreliminaryYesButton" class="primary-button election-type-button">예</button>
+        <button type="button" id="classPreliminaryNoButton" class="secondary-button election-type-button">아니오</button>
+      </div>
+    </section>
+
+    <section class="vote-panel" id="studentPanel" hidden>
+      <div class="title-area">
+        <p class="eyebrow" id="classSummary">선거</p>
+        <h1 id="voteTitle">후보자를 선택하세요</h1>
+      </div>
+
+      <div class="vote-navigation">
+        <button type="button" id="backToSetupButton" class="secondary-button">처음으로 돌아가기</button>
+      </div>
+
+      <div class="participation-summary">
+        <span>확정 참여 인원</span>
+        <strong id="participantCount">0명</strong>
+      </div>
+
+      <div class="progress-summary">
+        <span id="voteProgressText">1번째 투표를 진행하세요.</span>
+        <progress id="voteProgress" value="0" max="1"></progress>
+      </div>
+
+      <form id="voteForm" class="vote-form">
+        <fieldset>
+          <legend>후보자 선택</legend>
+          <div id="candidateList" class="candidate-list"></div>
+        </fieldset>
+        <button type="submit" class="primary-button">투표하기</button>
+      </form>
+
+      <div id="studentMessage" class="message" aria-live="polite"></div>
+    </section>
+
+    <section class="teacher-panel" id="teacherPanel" hidden>
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">교사용 화면</p>
+          <h2 id="teacherResultTitle">현재 투표 결과</h2>
+        </div>
+        <button type="button" id="organizeStatsButton" class="secondary-button organize-stats-button">
+          <span>전체 결과 정리하기</span>
+          <span>(업무담당자용)</span>
+        </button>
+        <input type="file" id="statsExcelFiles" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary">
+          <span>재적</span>
+          <strong id="teacherParticipantCount">0명</strong>
+        </div>
+        <div class="summary">
+          <span>결석 인원</span>
+          <strong id="totalVotes">0</strong>
+        </div>
+        <div class="summary">
+          <span>당일 출석 투표 인원</span>
+          <strong id="remainingVotes">0</strong>
+        </div>
+      </div>
+
+      <div id="resultChart" class="result-chart" aria-label="후보별 득표 결과"></div>
+
+      <div class="teacher-actions">
+        <button type="button" id="saveExcelButton" class="secondary-button">엑셀 파일 저장</button>
+        <button type="button" id="saveResultsButton" class="secondary-button">결과 이미지 저장</button>
+        <button type="button" id="resetVotesButton" class="danger-button">투표 초기화</button>
+      </div>
+      <button type="button" id="startFinalVoteButton" class="primary-button final-vote-button" hidden>본 투표 하러가기</button>
+    </section>
+
+    <section class="broadcast-panel" id="broadcastPanel" hidden>
+      <div class="broadcast-header">
+        <div>
+          <p class="eyebrow" id="broadcastClassSummary">개표 방송</p>
+          <h2 id="broadcastTitle">개표 결과</h2>
+        </div>
+        <div class="broadcast-live">LIVE</div>
+      </div>
+
+      <div class="broadcast-stage">
+        <p id="broadcastStageText">개표를 준비하고 있습니다.</p>
+        <div id="broadcastSpotlight" class="broadcast-spotlight">잠시 후 공개됩니다</div>
+      </div>
+
+      <div id="broadcastList" class="broadcast-list" aria-label="개표 방송 결과"></div>
+    </section>
+
+    <div id="teacherControls" class="teacher-controls" hidden>
+      <button type="button" id="teacherButton" class="teacher-button">투표결과 간단히 보기</button>
+      <button type="button" id="broadcastButton" class="teacher-button broadcast-button">개표방송보기</button>
+    </div>
+  </main>
+
+  <dialog id="signatureDialog" class="signature-dialog">
+    <div class="signature-header">
+      <div>
+        <p class="eyebrow">결과 확인 서명</p>
+        <h2>서명해 주세요</h2>
+      </div>
+      <button type="button" id="cancelSignatureButton" class="dialog-close-button" aria-label="서명 취소">×</button>
+    </div>
+    <div class="signature-pad-wrap">
+      <canvas id="signatureCanvas" class="signature-canvas" width="700" height="260" aria-label="마우스나 터치로 서명하는 공간"></canvas>
+    </div>
+    <div id="signatureMessage" class="message error-message" aria-live="polite"></div>
+    <div class="signature-actions">
+      <button type="button" id="clearSignatureButton" class="secondary-button">지우기</button>
+      <button type="button" id="completeSignatureButton" class="primary-button signature-complete-button">서명 완료</button>
+    </div>
+  </dialog>
+
+  <dialog id="excelSignatureDialog" class="signature-dialog">
+    <div class="signature-header">
+      <div>
+        <p class="eyebrow">엑셀 저장 확인</p>
+        <h2>담임성명과 서명을 입력해 주세요</h2>
+      </div>
+      <button type="button" id="cancelExcelSignatureButton" class="dialog-close-button" aria-label="엑셀 서명 취소">×</button>
+    </div>
+    <label class="excel-teacher-name-field">
+      <span>담임성명</span>
+      <input type="text" id="excelTeacherNameInput" maxlength="30" autocomplete="off" placeholder="예: 김교사">
+    </label>
+    <div class="signature-pad-wrap">
+      <canvas id="excelSignatureCanvas" class="signature-canvas" width="700" height="260" aria-label="엑셀 파일에 삽입할 서명 공간"></canvas>
+    </div>
+    <div id="excelSignatureMessage" class="message error-message" aria-live="polite"></div>
+    <div class="signature-actions">
+      <button type="button" id="clearExcelSignatureButton" class="secondary-button">지우기</button>
+      <button type="button" id="completeExcelSignatureButton" class="primary-button signature-complete-button">엑셀 저장</button>
+    </div>
+  </dialog>
+
+  <dialog id="vacantDialog" class="confirm-dialog">
+    <div class="confirm-dialog-body">
+      <p class="eyebrow">입후보자 없음</p>
+      <h2>학급임원 공석 확인</h2>
+      <p>입후보자가 없어서 학급임원자리가 공석으로 남습니다.</p>
+    </div>
+    <div class="confirm-dialog-actions">
+      <button type="button" id="cancelVacantButton" class="secondary-button">취소</button>
+      <button type="button" id="confirmVacantButton" class="primary-button confirm-primary-button">확인</button>
+    </div>
+  </dialog>
+
+  <dialog id="unopposedDialog" class="confirm-dialog">
+    <div class="confirm-dialog-body">
+      <p class="eyebrow" id="unopposedCandidateText">후보자 1명</p>
+      <h2>무투표 당선 확인</h2>
+      <p>후보자가 한 명이라 후보자가 무투표당선 됩니다. 동의하십니까?</p>
+    </div>
+    <div class="confirm-dialog-actions">
+      <button type="button" id="cancelUnopposedButton" class="secondary-button">취소</button>
+      <button type="button" id="confirmUnopposedButton" class="primary-button confirm-primary-button">확인</button>
+    </div>
+  </dialog>
+
+  <dialog id="abstainDialog" class="confirm-dialog">
+    <div class="confirm-dialog-body">
+      <p class="eyebrow">기권표 확인</p>
+      <h2>기권표를 행사할까요?</h2>
+      <p>아무 후보도 선택하지 않아 기권표가 됩니다. 기권표를 행사하시겠습니까?</p>
+    </div>
+    <div class="confirm-dialog-actions">
+      <button type="button" id="cancelAbstainButton" class="secondary-button">취소</button>
+      <button type="button" id="confirmAbstainButton" class="primary-button confirm-primary-button">확인</button>
+    </div>
+  </dialog>
+
+  <dialog id="classPreliminaryDialog" class="confirm-dialog">
+    <form method="dialog" id="classPreliminaryDialogForm" class="confirm-dialog-body">
+      <p class="eyebrow">예비투표 설정</p>
+      <h2>상위 몇 명을 본 투표로 보낼까요?</h2>
+      <label class="dialog-number-field">
+        <span>본 투표 진출 인원</span>
+        <input type="number" id="classFinalistCountInput" min="1" value="5" required>
+      </label>
+      <div class="confirm-dialog-actions">
+        <button type="button" id="cancelClassPreliminaryButton" class="secondary-button">취소</button>
+        <button type="submit" id="confirmClassPreliminaryButton" class="primary-button confirm-primary-button">확인</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>

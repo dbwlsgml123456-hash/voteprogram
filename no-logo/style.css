@@ -1,0 +1,1042 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, "Noto Sans KR", sans-serif;
+  color: #202124;
+  background: linear-gradient(135deg, #eef7f1 0%, #f7f0df 48%, #eaf2fb 100%);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.app {
+  width: min(920px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 40px 0;
+}
+
+.setup-panel,
+.election-type-panel,
+.class-preliminary-panel,
+.candidate-setup-panel,
+.vote-panel,
+.teacher-panel,
+.broadcast-panel {
+  background: #ffffff;
+  border: 1px solid #d7ded9;
+  border-radius: 8px;
+  padding: 32px;
+  box-shadow: 0 18px 45px rgba(35, 49, 43, 0.12);
+}
+
+.title-area {
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #25624d;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+h1,
+h2 {
+  margin: 0;
+  color: #1f302b;
+}
+
+h1 {
+  font-size: 32px;
+}
+
+h2 {
+  font-size: 28px;
+}
+
+.notice {
+  margin: 14px auto 0;
+  max-width: 560px;
+  line-height: 1.6;
+  color: #53615b;
+}
+
+.setup-title-area {
+  text-align: left;
+}
+
+.setup-title-area .notice {
+  margin-right: 0;
+  margin-left: 0;
+}
+
+.setup-form,
+.candidate-setup-form,
+.vote-form {
+  margin-top: 32px;
+}
+
+.election-type-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.preliminary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.election-type-button {
+  display: grid;
+  min-height: 72px;
+  margin-top: 0;
+  place-items: center;
+  text-align: center;
+}
+
+.candidate-input-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.candidate-add-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.settings-file-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.election-title-field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 22px;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.class-election-meta-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.option-fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 2px solid #dce4df;
+  border-radius: 8px;
+}
+
+.option-fieldset legend {
+  padding: 0 6px;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.option-fieldset label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 8px;
+  background: #f4f8f6;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.school-year-field {
+  grid-template-columns: 1fr;
+}
+
+.school-year-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #f4f8f6;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.school-year-field input:focus {
+  outline: 3px solid rgba(47, 118, 95, 0.16);
+}
+
+.option-fieldset input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #2f765f;
+}
+
+.candidate-input-list label {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  align-items: center;
+  gap: 10px;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.candidate-input-list input,
+.election-title-field input,
+.dialog-number-field input,
+.excel-teacher-name-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid #dce4df;
+  border-radius: 8px;
+}
+
+.candidate-input-list input:focus,
+.election-title-field input:focus,
+.dialog-number-field input:focus,
+.excel-teacher-name-field input:focus {
+  border-color: #2f765f;
+  outline: 3px solid rgba(47, 118, 95, 0.16);
+}
+
+.vote-navigation {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.setup-grid label {
+  display: grid;
+  gap: 8px;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.setup-grid input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid #dce4df;
+  border-radius: 8px;
+  color: #202124;
+  background: #ffffff;
+}
+
+.setup-grid input:focus {
+  border-color: #2f765f;
+  outline: 3px solid rgba(47, 118, 95, 0.16);
+}
+
+.participation-preview,
+.participation-summary,
+.progress-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 22px;
+  padding: 18px;
+  border-radius: 8px;
+  background: #f4f8f6;
+}
+
+.participation-preview span,
+.participation-summary span,
+.progress-summary span {
+  color: #53615b;
+  font-weight: 700;
+}
+
+.participation-preview strong,
+.participation-summary strong {
+  color: #25624d;
+  font-size: 28px;
+}
+
+.progress-summary {
+  align-items: center;
+  margin-top: 12px;
+  background: #eef5f9;
+}
+
+.participation-summary {
+  align-items: center;
+}
+
+.progress-summary progress {
+  width: min(280px, 45%);
+  height: 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: #dce8ee;
+}
+
+.progress-summary progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: #dce8ee;
+}
+
+.progress-summary progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: #4b8f74;
+}
+
+.progress-summary progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: #4b8f74;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 14px;
+  font-weight: 700;
+  color: #1f302b;
+}
+
+.candidate-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.candidate-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 18px;
+  border: 2px solid #dce4df;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+}
+
+.candidate-option.selected {
+  border-color: #b43434;
+  background: #fff8f7;
+}
+
+.candidate-option.selected::after {
+  content: "투표";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  display: grid;
+  width: 58px;
+  height: 58px;
+  border: 4px double #c52626;
+  border-radius: 50%;
+  place-items: center;
+  color: #c52626;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: inset 0 0 0 2px rgba(197, 38, 38, 0.18);
+  font-size: 18px;
+  font-weight: 800;
+  transform: translateY(-50%) rotate(-12deg);
+  pointer-events: none;
+}
+
+.candidate-option:hover {
+  border-color: #2f765f;
+  background: #f4fbf7;
+  transform: translateY(-1px);
+}
+
+.candidate-option input {
+  width: 20px;
+  height: 20px;
+  accent-color: #2f765f;
+}
+
+.candidate-name {
+  padding-right: 68px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.primary-button,
+.secondary-button,
+.danger-button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary-button {
+  width: 100%;
+  margin-top: 24px;
+  color: #ffffff;
+  background: #25624d;
+}
+
+.primary-button:disabled {
+  cursor: not-allowed;
+  background: #a8b5af;
+}
+
+.secondary-button {
+  padding: 0 18px;
+  color: #25624d;
+  background: #e6f2ed;
+}
+
+.secondary-button:disabled {
+  cursor: not-allowed;
+  color: #7d9188;
+  background: #edf2f0;
+}
+
+input:disabled {
+  color: #58635e;
+  background: #f3f5f4;
+  cursor: not-allowed;
+}
+
+.election-type-button {
+  display: grid;
+  width: 100%;
+  min-height: 72px;
+  margin-top: 0;
+  padding: 0 18px;
+  place-items: center;
+  font-size: 22px;
+  text-align: center;
+}
+
+.organize-stats-button {
+  display: inline-grid;
+  min-height: 56px;
+  padding: 8px 18px;
+  place-items: center;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.danger-button {
+  padding: 0 18px;
+  color: #ffffff;
+  background: #a33b3b;
+}
+
+.message {
+  margin-top: 18px;
+  min-height: 28px;
+  text-align: center;
+  font-weight: 700;
+  color: #25624d;
+}
+
+.error-message {
+  color: #a33b3b;
+}
+
+.success-message {
+  color: #25624d;
+}
+
+.teacher-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.teacher-button {
+  min-height: 46px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  color: #38443f;
+  background: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+}
+
+.broadcast-button {
+  color: #ffffff;
+  background: #7a4f16;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 28px 0 18px;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 88px;
+  padding: 18px;
+  border-radius: 8px;
+  background: #f4f8f6;
+}
+
+.summary span {
+  color: #53615b;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.summary strong {
+  color: #25624d;
+  font-size: 30px;
+}
+
+.result-chart {
+  display: grid;
+  gap: 18px;
+}
+
+.vacant-result-message {
+  padding: 34px 28px;
+  border: 2px solid #cfd9d4;
+  border-radius: 10px;
+  color: #1f302b;
+  background: #f4f8f6;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) 1fr 70px;
+  align-items: center;
+  gap: 14px;
+}
+
+.bar-track {
+  height: 30px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e7ece9;
+}
+
+.bar-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 8px;
+  background: #4b8f74;
+  transition: width 0.35s ease;
+}
+
+.vote-count {
+  text-align: right;
+  font-weight: 700;
+}
+
+.teacher-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.final-vote-button {
+  display: block;
+  width: min(320px, 100%);
+  max-width: 320px;
+  margin: 28px auto 0;
+}
+
+.broadcast-panel {
+  overflow: hidden;
+  color: #f8f5eb;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(236, 196, 87, 0.24), transparent 34%),
+    linear-gradient(135deg, #1d2723 0%, #2f4339 54%, #6f4a16 100%);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 22px 60px rgba(35, 49, 43, 0.28);
+}
+
+.broadcast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.broadcast-header .eyebrow,
+.broadcast-header h2 {
+  color: #fff7d8;
+}
+
+.broadcast-live {
+  display: grid;
+  min-width: 72px;
+  min-height: 42px;
+  place-items: center;
+  border-radius: 8px;
+  color: #ffffff;
+  background: #b23a2f;
+  font-weight: 800;
+  letter-spacing: 0;
+  animation: livePulse 1.2s ease-in-out infinite;
+}
+
+.broadcast-stage {
+  margin-top: 26px;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.broadcast-stage p {
+  margin: 0 0 14px;
+  min-height: 24px;
+  color: #e5efe9;
+  font-weight: 700;
+}
+
+.broadcast-spotlight {
+  display: grid;
+  height: 112px;
+  padding: 18px;
+  border-radius: 8px;
+  place-items: center;
+  color: #2c2717;
+  background: #fff3ba;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transition: transform 0.35s ease, background-color 0.35s ease;
+}
+
+.broadcast-spotlight.flashing {
+  animation: broadcastFlash 0.55s ease-in-out infinite alternate;
+}
+
+.broadcast-spotlight.countdown {
+  font-size: 56px;
+  animation: countdownPop 1s ease-in-out infinite;
+}
+
+.broadcast-spotlight.question {
+  background: #fff8d8;
+  animation: questionBounce 0.8s ease-in-out infinite alternate;
+}
+
+.broadcast-spotlight.winner {
+  background: #ffdf62;
+  transform: scale(1.02);
+  animation: winnerGlow 1s ease-in-out infinite alternate;
+}
+
+.broadcast-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.broadcast-row {
+  display: grid;
+  grid-template-columns: 90px minmax(120px, 210px) 1fr 70px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 0.72;
+  transition: opacity 0.35s ease, background-color 0.35s ease;
+}
+
+.broadcast-row.revealed {
+  opacity: 1;
+}
+
+.broadcast-row.dimmed {
+  opacity: 0.42;
+}
+
+.broadcast-row.winner {
+  border-color: #ffdf62;
+  background: rgba(255, 223, 98, 0.2);
+  box-shadow: 0 0 0 2px rgba(255, 223, 98, 0.25);
+}
+
+.broadcast-rank,
+.broadcast-name,
+.broadcast-count {
+  font-weight: 800;
+}
+
+.broadcast-rank {
+  color: #ffe8a3;
+}
+
+.broadcast-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+}
+
+.broadcast-meter {
+  height: 28px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.broadcast-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f2d46b, #ffffff);
+  transition: width 0.45s cubic-bezier(0.17, 0.84, 0.44, 1);
+}
+
+.broadcast-count {
+  text-align: right;
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes broadcastFlash {
+  from {
+    color: #2c2717;
+    background: #fff3ba;
+    transform: scale(1);
+  }
+
+  to {
+    color: #2c2717;
+    background: #ffe08a;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes countdownPop {
+  0% {
+    transform: scale(0.92);
+  }
+
+  45% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes questionBounce {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes winnerGlow {
+  from {
+    box-shadow: 0 0 0 rgba(255, 223, 98, 0);
+  }
+
+  to {
+    box-shadow: 0 0 30px rgba(255, 223, 98, 0.6);
+  }
+}
+
+.signature-dialog {
+  width: min(760px, calc(100% - 24px));
+  border: 1px solid #d7ded9;
+  border-radius: 8px;
+  padding: 26px;
+  color: #202124;
+  background: #ffffff;
+  box-shadow: 0 20px 60px rgba(35, 49, 43, 0.24);
+}
+
+.signature-dialog::backdrop,
+.confirm-dialog::backdrop {
+  background: rgba(31, 48, 43, 0.56);
+}
+
+.confirm-dialog {
+  width: min(460px, calc(100% - 24px));
+  border: 1px solid #d7ded9;
+  border-radius: 8px;
+  padding: 26px;
+  color: #202124;
+  background: #ffffff;
+  box-shadow: 0 20px 60px rgba(35, 49, 43, 0.24);
+}
+
+.confirm-dialog-body h2 {
+  font-size: 24px;
+}
+
+.confirm-dialog-body p:last-child {
+  margin: 16px 0 0;
+  line-height: 1.6;
+  color: #53615b;
+  font-weight: 700;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.confirm-primary-button {
+  width: auto;
+  min-width: 110px;
+  margin-top: 0;
+  padding: 0 22px;
+}
+
+.signature-header,
+.signature-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dialog-close-button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: #53615b;
+  background: #eef3f0;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.signature-pad-wrap {
+  margin-top: 22px;
+  border: 2px solid #cfd9d4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.excel-teacher-name-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+  color: #1f302b;
+  font-weight: 700;
+}
+
+.signature-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 35 / 13;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.signature-actions {
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.signature-complete-button {
+  width: auto;
+  min-width: 140px;
+  margin-top: 0;
+  padding: 0 22px;
+}
+
+@media (max-width: 640px) {
+  .app {
+    width: min(100% - 20px, 920px);
+    padding: 20px 0;
+  }
+
+  .vote-panel,
+  .setup-panel,
+  .election-type-panel,
+  .class-preliminary-panel,
+  .candidate-setup-panel,
+  .teacher-panel,
+  .broadcast-panel {
+    padding: 22px;
+  }
+
+  h1 {
+    font-size: 26px;
+  }
+
+  h2 {
+    font-size: 24px;
+  }
+
+  .candidate-list {
+    grid-template-columns: 1fr;
+  }
+
+  .election-type-actions,
+  .preliminary-actions,
+  .candidate-input-list,
+  .class-election-meta-fields,
+  .setup-grid,
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-file-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .participation-preview,
+  .participation-summary,
+  .progress-summary,
+  .summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .progress-summary progress {
+    width: 100%;
+  }
+
+  .panel-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .teacher-controls {
+    flex-direction: column;
+  }
+
+  .broadcast-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .broadcast-spotlight {
+    font-size: 22px;
+  }
+
+  .broadcast-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .broadcast-count {
+    text-align: left;
+  }
+
+  .signature-dialog {
+    padding: 20px;
+  }
+
+  .result-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .vote-count {
+    text-align: left;
+  }
+}
+
+@media print {
+  @page {
+    margin: 18mm;
+  }
+
+  body {
+    min-height: auto;
+    background: #ffffff;
+  }
+
+  .app {
+    width: 100%;
+    padding: 0;
+  }
+
+  .teacher-panel {
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .teacher-actions,
+  .panel-header .secondary-button,
+  .teacher-button {
+    display: none !important;
+  }
+
+  .bar-fill {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
